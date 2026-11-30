@@ -17,14 +17,14 @@
 
 ## 🏆 Final Project — Static & Dynamic Obstacle Competition (`Sakhir_map_edited_01`)
 
-Complete implementation, 10-lap headless verification (`0` collisions), and fresh-PC handover documentation for both competition challenges on the edited **Sakhir** track:
+Complete implementation, 10-lap live ROS 2 verification (`0` collisions), rosbags, rendered 4-wheel racecar videos, and fresh-PC handover documentation for both competition challenges on the edited **Sakhir** track:
 - **👉 Continuing on another PC / Fresh Installation**: [**`HANDOVER.md`**](HANDOVER.md)
 - **📘 Technical Report & Oral Defense Guide**: [**`docs/FINAL_PROJECT.md`**](docs/FINAL_PROJECT.md)
 
-| Challenge | Launch Command | Verified Result (`2026-11-30`) | Rosbag Command (`f1tenth_run_01/02`) | Saved Telemetry |
+| Challenge | Launch Command | Verified Live ROS 2 Result (`2026-11-30`) | Rosbag (`ros2 bag info/play`, local) | Video Evidence |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Static Obstacles** (`Sakhir_map_edited_01`) | `./run_race.sh static` | **`10 / 10` laps**, `0` collisions, best **`65.270 s`**, mean `65.503 s`, min clearance `0.224 m` | `./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
-| **2. Dynamic Obstacles** (ego at rear + 2 URDF robots @ 5 m) | `./run_race.sh dynamic` | **`10 / 10` laps**, `0` collisions across all 3 cars, **8 overtakes** (`10.81 s, 33.51 s` on Lap 1; 4 passes per opponent), best **`65.430 s`** | `./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl) |
+| **1. Static Obstacles** (`Sakhir_map_edited_01`) | `./run_race.sh static` | **`10 / 10` laps**, `0` collisions, best **`64.710 s`**, avg `65.403 s`, min clearance `0.237 m` ([CSV](data/final_project/ros_challenge1_static_laps.csv)) | `rosbags/final_project/f1tenth_run_01` (`254.1 MiB`, `671.60 s`, `498,174` msgs) | [`final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
+| **2. Dynamic Obstacles** (ego at rear + 2 URDF robots @ 5 m) | `./run_race.sh dynamic` | **`10 / 10` laps**, `0` collisions across all 3 cars, **8 overtakes** (`10.81 s, 33.51 s` on Lap 1; 4 passes per opponent), best **`65.350 s`** ([CSV](data/final_project/ros_challenge2_dynamic_laps.csv)) | `rosbags/final_project/f1tenth_run_02` (`812.8 MiB`, `716.83 s`, `1,638,587` msgs) | [`final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
 
 > **Setup**: Main car runs `main_overtake_node` (`MainOvertakeCore`, `W4`: `cw=0.36, b=0.50, sg=0.48`) at the rear `(31.0954, -23.2884, -2.635)`; 2 additional URDF F1Tenth robot cars spawn `5 m` and `10 m` ahead (`(26.7234, -25.7144)` and `(22.3514, -28.1404)`, anchored at the original Sakhir spawn `+0.65 m` clear lane) and run our previous project's `lidar_race_node` (`4.4 / 2.4 m/s`) on the exact unmodified `Sakhir_map_edited_01` map.
 

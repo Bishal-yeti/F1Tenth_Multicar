@@ -21,9 +21,9 @@ This guide lets you clone the complete working project onto another PC, install 
 | Lockstep multi-agent ROS 2 bridge (`gym_bridge.py`) | **Done** | Prevents multi-agent callback starvation and aligns `0.01 s` `sim_steps` timestamps |
 | Controller tuning (`MainOvertakeCore` + 2× `lidar_race_node`) | **Done** | Tuned `W4` (`car_width_safety=0.36`, `bubble_radius=0.50`, `side_guard_dist=0.48`) |
 | Headless 10-lap Static & 3-car Dynamic verification | **Done** | `0` collisions across all cars; CSVs & `.pkl` logs saved in [`data/final_project/`](data/final_project/) |
-| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & Challenge 2 (`f1tenth_run_02`) rosbags | **Next PC** | Run `./scripts/run_challenge.sh` (excluded from Git to stay under GitHub size limits) |
-| Final 10-lap MP4 evidence videos (`static` & `dynamic`) | **Next PC** | Render directly from included `.pkl` logs via `scripts/render_video.py` (~5 min total) |
-| Final submission doc sync after live ROS 2 runs | **Next PC** | Copy live ROS 2 CSV & `ros2 bag info` numbers into `docs/FINAL_PROJECT.md` & `README.md` |
+| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & Challenge 2 (`f1tenth_run_02`) rosbags | **Done** | Both 10-lap live ROS 2 runs passed (`0` collisions); bags verified with `info` & `play --rate 0.5` *(gitignored locally due to size; re-recordable anytime)* |
+| Final 10-lap MP4 evidence videos (`static` & `dynamic`) | **Done** | Both `1280×720` H.264 MP4s rendered & visually verified in [`videos/`](videos/) |
+| Live URDF `Transient Local` QoS check & final doc sync | **Done** | Verified `Durability: TRANSIENT_LOCAL` on `/ego`, `/opp`, `/opp2_robot_description`; all docs synced |
 
 ---
 
@@ -41,12 +41,14 @@ This guide lets you clone the complete working project onto another PC, install 
 
 ---
 
-### Verified Headless 10-Lap Results (`2026-11-30`)
+### Verified 10-Lap Results (`2026-11-30`)
 
-| Challenge | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Overtakes | Saved Artifacts |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1. Static Obstacles** (`MainOvertakeCore`) | `10 / 10` | `0` | **`65.270 s`** *(Lap 5)* | `65.503 s` | `655.0 s` | `0.224 m` | — | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
-| **2. Dynamic Obstacles** (`MainOvertakeCore` + `2× RealLidarRaceCore`) | `10 / 10` | **`0` (all 3 cars)** | **`65.430 s`** *(Lap 9)* | `69.456 s` | `694.6 s` | `0.233 m` | **`8` total passes** (`4×` Opp 1 @ `10.81 s`, `217.1 s`, `423.6 s`, `629.8 s`; `4×` Opp 2 @ `33.51 s`, `239.6 s`, `445.6 s`, `651.6 s`; `end_laps = [10.0, 6.72, 6.74]`) | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl) |
+| Challenge | Environment | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Artifacts |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.270 s` *(Lap 5)* | `65.503 s` | `655.0 s` | `0.224 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
+| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.710 s`** *(Lap 1)* | `65.403 s` | `654.030 s` | `0.237 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), `f1tenth_run_01` (`254.1 MiB`, `671.60 s`, `498,174` msgs) |
+| **2. Dynamic Obstacles (3 Cars @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `2× RealLidarRaceCore`) | `10 / 10` | **`0` (all 3 cars)** | `65.430 s` *(Lap 9)* | `69.456 s` | `694.6 s` | `0.233 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`8` overtakes** (`4×` Opp 1, `4×` Opp 2) |
+| **2. Dynamic Obstacles (3 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `2× lidar_race_node`) | `10 / 10` | **`0` (all 3 cars)** | **`65.350 s`** *(Lap 3)* | `69.332 s` | `693.320 s` | `0.233 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), `f1tenth_run_02` (`812.8 MiB`, `716.83 s`, `1,638,587` msgs) |
 
 ---
 
