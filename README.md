@@ -15,6 +15,29 @@
 
 ---
 
+## 🏆 Final Project — Static & Dynamic Obstacle Competition (`Sakhir_map_edited_01`)
+
+Complete implementation, 10-lap ROS 2 verification, rosbags, and rendered evidence videos for both competition challenges on the edited **Sakhir** track ([full report & oral defense guide](docs/FINAL_PROJECT.md)):
+
+| Challenge | Launch Command | Verified ROS 2 Result | Rosbag (`ros2 bag info/play`) | Video Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Static Obstacles** (`Sakhir_map_edited_01`) | `./run_race.sh static` | **`10 / 10` laps**, `0` collisions, best **`66.329 s`**, avg `66.419 s` ([CSV](data/final_project/ros_challenge1_static_laps.csv)) | [`rosbags/final_project/f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/) (`260.0 MiB`, `670.70 s`, `514,655` msgs) | [`final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
+| **2. Dynamic Obstacles** (ego at rear + 3 URDF robots @ 5 m) | `./run_race.sh dynamic` | **`10 / 10` laps**, `0` collisions across all 4 cars, **12 overtakes** (`8.5 s, 14.3 s, 29.3 s` on Lap 1), best **`66.290 s`** ([CSV](data/final_project/ros_challenge2_dynamic_laps.csv)) | [`rosbags/final_project/f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/) (`1.1 GiB`, `831.09 s`, `2,121,776` msgs) | [`final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
+
+> **Setup**: Main car runs `main_overtake_node` (`MainOvertakeCore`) at the rear `(17.97, 36.67, -1.643)`; 3 additional URDF F1Tenth robot cars spawn `5 m`, `10 m`, `15 m` ahead and run the previous project's `lidar_race_node` (`4.4 / 2.4 m/s`) on the exact unmodified `Sakhir_map_edited_01` map.
+
+```bash
+# Quick launch with RViz2 + Live Lap Counter/Timer GUI:
+./run_race.sh static     # or: ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
+./run_race.sh dynamic    # or: ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
+
+# Inspect or replay recorded rosbags:
+ros2 bag info rosbags/final_project/f1tenth_run_01
+ros2 bag play rosbags/final_project/f1tenth_run_01 --rate 0.5
+```
+
+---
+
 ## ⌨️ All Commands in One Place — Master Sorted Command Cheatsheet
 
 Every command used across the entire project—from initial clone and automated setup to launching, switching tracks, benchmarking, and inspecting ROS 2 topics—is sorted below in execution order:
@@ -171,7 +194,7 @@ Use this quick-lookup map to jump directly to the exact file you need:
 | **Change simulator config (active map, spawn pose, 1 vs 2 agents)** | [`src/f1tenth_gym_ros/config/sim.yaml`](src/f1tenth_gym_ros/config/sim.yaml) | Config / Multi-Agent |
 | **Inspect portable username-independent map resolution** | [`src/f1tenth_gym_ros/launch/gym_bridge_launch.py`](src/f1tenth_gym_ros/launch/gym_bridge_launch.py) & [`gym_bridge.py`](src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) | ROS 2 Architecture |
 | **Browse all 12 bundled track maps (`.png` + `.yaml`)** | [`src/f1tenth_gym_ros/maps/`](src/f1tenth_gym_ros/maps/) | Track Assets |
-| **Replay 10-lap Sakhir GP ROS 2 Rosbag (`zstd` compressed)** | [`rosbags/sakhir_gp_10_laps/`](rosbags/sakhir_gp_10_laps/) ([Guide](rosbags/README.md)) | Competition Evidence |
+| **Replay 10-lap Sakhir GP ROS 2 Rosbags (`zstd` compressed)** | [`rosbags/sakhir_gp_10_laps/`](rosbags/sakhir_gp_10_laps/) · [☁️ Full Rosbag Archive (Google Drive)](https://drive.google.com/drive/folders/1_ETWOQtrtOtv5eGqhltqqdkV9DJ3L_pQ?usp=drive_link) · [Rosbag Procedure](rosbags/README.md) | Competition Evidence |
 | **View verified 10-lap telemetry & time-gained CSV logs** | [`data/f1tenth_lap_summary.csv`](data/f1tenth_lap_summary.csv), [`data/f1tenth_race_telemetry.csv`](data/f1tenth_race_telemetry.csv), [`data/lap_times_sakhir_v2_fast.csv`](data/lap_times_sakhir_v2_fast.csv), [`data/lap_time_gains_sakhir.csv`](data/lap_time_gains_sakhir.csv), [`data/lap_times_sakhir_qualifier.csv`](data/lap_times_sakhir_qualifier.csv), [`data/lap_times_sakhir.csv`](data/lap_times_sakhir.csv) | Competition Evidence |
 | **Watch the Sakhir GP demonstration video** | [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](videos/Sakhir_GP_10_Laps_Demonstration.mp4) & [`docs/Sakhir_GP_10_Laps_Demo.gif`](docs/Sakhir_GP_10_Laps_Demo.gif) | Part B.4 Video Evidence |
 
@@ -545,7 +568,8 @@ colcon build --symlink-install
 
 - ▶️ **Watch Full Video on YouTube**: [https://www.youtube.com/watch?v=ZLSqsSyalms](https://www.youtube.com/watch?v=ZLSqsSyalms)
 - 📥 **Play / Download Full High-Resolution MP4**: [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](videos/Sakhir_GP_10_Laps_Demonstration.mp4) ([Direct Raw MP4 Stream](https://github.com/Bishal-yeti/F1Tenth-Repository/raw/main/videos/Sakhir_GP_10_Laps_Demonstration.mp4))
-- 📦 **ROS 2 Bag Recording (10 Laps, `zstd` compressed)**: [`rosbags/sakhir_gp_10_laps/`](rosbags/sakhir_gp_10_laps/) — Inspect & replay with `ros2 bag info rosbags/sakhir_gp_10_laps` and `ros2 bag play rosbags/sakhir_gp_10_laps` ([Rosbag Guide](rosbags/README.md))
+- 📦 **ROS 2 Bag Recording (10 Laps, `zstd` compressed)**: [`rosbags/sakhir_gp_10_laps/`](rosbags/sakhir_gp_10_laps/) — Inspect & replay with `ros2 bag info rosbags/sakhir_gp_10_laps` and `ros2 bag play rosbags/sakhir_gp_10_laps` ([Rosbag Procedure](rosbags/README.md))
+- ☁️ **Download All Rosbags (Google Drive Archive)**: [https://drive.google.com/drive/folders/1_ETWOQtrtOtv5eGqhltqqdkV9DJ3L_pQ?usp=drive_link](https://drive.google.com/drive/folders/1_ETWOQtrtOtv5eGqhltqqdkV9DJ3L_pQ?usp=drive_link)
 
 ### 📊 Recorded Video CSV vs. ROS 2 Rosbag Cross-Run Comparison
 

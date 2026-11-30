@@ -2,6 +2,10 @@
 
 This directory contains compressed ROS 2 Humble rosbags (`zstd`) recorded from live 10-lap autonomous runs on the **Bahrain Sakhir GP** circuit using `gym_bridge`, `main_overtake_node`, and `lidar_race_node`.
 
+> ☁️ **Download Full Rosbag Archive (Google Drive — All Runs & Splits):**
+> **[https://drive.google.com/drive/folders/1_ETWOQtrtOtv5eGqhltqqdkV9DJ3L_pQ?usp=drive_link](https://drive.google.com/drive/folders/1_ETWOQtrtOtv5eGqhltqqdkV9DJ3L_pQ?usp=drive_link)**
+> Download and extract into `rosbags/` (keeping `metadata.yaml` alongside its `*.db3.zstd` split files), then run `ros2 bag info` or `ros2 bag play` as shown below.
+
 ---
 
 ## 📁 Recorded Bags
