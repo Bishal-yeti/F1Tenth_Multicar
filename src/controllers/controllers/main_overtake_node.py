@@ -106,8 +106,8 @@ class MainOvertakeNode(Node):
         self.traj_marker_pub = self.create_publisher(Marker, '/ftg_trajectory_marker', 10)
         self.path_pub = self.create_publisher(Path, '/ftg_path', 10)
 
-        self.scan_sub = self.create_subscription(LaserScan, '/scan', self.lidar_callback, 1)
         self.odom_sub = self.create_subscription(Odometry, '/ego_racecar/odom', self.odom_callback, 1)
+        self.scan_sub = self.create_subscription(LaserScan, '/scan', self.lidar_callback, 1)
 
         self.received_first_scan = False
         self.connection_check_timer = self.create_timer(2.5, self._check_simulator_connection)

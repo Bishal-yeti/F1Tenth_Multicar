@@ -24,7 +24,7 @@ from controllers.main_overtake_core import MainOvertakeCore  # noqa: E402
 ANG_MIN, ANG_INC = -2.35, 4.7 / 1080.0
 
 
-def make_opp_core(max_speed=4.4, min_speed=2.4, scale=None):
+def make_opp_core(max_speed=4.6, min_speed=2.5, scale=None):
     core = RealLidarRaceCore(adaptive_pace=False, side_guard=True)
     if scale is not None and scale > 0.0:
         t = dict(PACE_TRIMS[0])
@@ -83,10 +83,10 @@ def main():
     ap.add_argument('--map', default=os.path.join(ROOT, 'src/f1tenth_gym_ros/maps/Sakhir_map_edited_01'))
     ap.add_argument('--mode', choices=['static', 'dynamic'], default='static')
     ap.add_argument('--laps', type=int, default=10)
-    ap.add_argument('--num-opp', type=int, default=2)
+    ap.add_argument('--num-opp', type=int, default=3)
     ap.add_argument('--spacing', type=float, default=5.0)
-    ap.add_argument('--opp-max-speed', type=float, default=4.4)
-    ap.add_argument('--opp-min-speed', type=float, default=2.4)
+    ap.add_argument('--opp-max-speed', type=float, default=4.6)
+    ap.add_argument('--opp-min-speed', type=float, default=2.5)
     ap.add_argument('--opp-scale', type=float, default=0.0, help='optional scale (>0 overrides max/min speed)')
     ap.add_argument('--ego-trim', type=int, default=0)
     ap.add_argument('--adaptive', action='store_true')

@@ -78,7 +78,8 @@ class GymBridge(Node):
         self.sim_steps = 0
         self.t0_ns = None
         self._idle_ticks = 0
-        self.max_wait_ticks = 10 if n > 1 else 5
+        self._start_wait_ticks = 0
+        self.max_wait_ticks = 60 if n > 1 else 5
         self.ego_pose = self.pose[0]  # alias kept for compatibility
 
         fov = g('scan_fov').value
@@ -146,9 +147,27 @@ class GymBridge(Node):
     def drive_timer_callback(self):
         if not all(self.drive_published):
             self._idle_ticks += 1
-            if self.n == 1 or (self._idle_ticks % 2 == 0):
+            if self.n == 1:
                 self._update_sim_state()
                 self.timer_callback()
+                return
+            # Wait until all N controllers subscribe to both odom and scan before sending the initial scan
+            # so every controller starts on the exact same tick 0 with zero warmup skew.
+            all_ready = (
+                all(p.get_subscription_count() > 0 for p in self.scan_pubs) and
+                all(p.get_subscription_count() > 0 for p in self.odom_pubs)
+            )
+            if all_ready:
+                if self._start_wait_ticks % 200 == 0:
+                    self._update_sim_state()
+                    self.timer_callback()
+                self._start_wait_ticks += 1
+            elif self._idle_ticks % 10 == 0:
+                # Keep TF alive for RViz2 while waiting for controllers to connect
+                ts = self.get_clock().now().to_msg()
+                self._update_sim_state()
+                for i in range(self.n):
+                    self._publish_agent_tf(i, ts)
             return
         if all(self.got_cmd) or self.wait_ticks >= self.max_wait_ticks:
             if self.t0_ns is None:
@@ -180,6 +199,13 @@ class GymBridge(Node):
         else:
             ns = self.t0_ns + self.sim_steps * 10_000_000
             ts = Time(sec=int(ns // 1_000_000_000), nanosec=int(ns % 1_000_000_000))
+        odoms = []
+        for i in range(self.n):
+            odoms.append(self._odom_msg(i, ts))
+            self.odom_pubs[i].publish(odoms[i])
+        if self.n >= 2:
+            self.opp_ego_odom_pub.publish(odoms[0])
+            self.ego_opp_odom_pub.publish(odoms[1])
         for i in range(self.n):
             scan = LaserScan()
             scan.header.stamp = ts
@@ -191,13 +217,6 @@ class GymBridge(Node):
             scan.range_max = 30.
             scan.ranges = self.scans[i]
             self.scan_pubs[i].publish(scan)
-        odoms = []
-        for i in range(self.n):
-            odoms.append(self._odom_msg(i, ts))
-            self.odom_pubs[i].publish(odoms[i])
-        if self.n >= 2:
-            self.opp_ego_odom_pub.publish(odoms[0])
-            self.ego_opp_odom_pub.publish(odoms[1])
         for i in range(self.n):
             self._publish_agent_tf(i, ts)
 

@@ -2,9 +2,9 @@
 """
 Dedicated Reactive Follow-the-Gap + Side-Wall Guard Overtaking Core for the Main (Ego) Car.
 
-Designed for both Static-Obstacle and Dynamic-Overtaking (3-car) competition runs on Sakhir:
-  1. Pure real-time 2D LiDAR perception (140 deg forward FOV, 5-beam smoothing, zero map/pose oracle).
-  2. Disparity extender (car_width_safety = 0.36 m) + 0.50 m safety bubble so passing
+Designed for both Static-Obstacle and Dynamic-Overtaking (4-car) competition runs on Sakhir:
+  1. Pure real-time 2D LiDAR perception (135 deg forward FOV, 5-beam smoothing, zero map/pose oracle).
+  2. Disparity extender (car_width_safety = 0.36 m) + 0.44 m safety bubble so passing
      slower robots does not erase the corner exit gap.
   3. Velocity-scaled PD steering + kinematics braking & lateral-grip speed limits.
   4. Close-range side-wall & nose safety guard (side_guard_dist = 0.48 m) to prevent pinching
@@ -18,8 +18,8 @@ from controllers.lidar_race_core import apply_straightaway_drs
 MAIN_OVERTAKE_DEFAULTS = dict(DEFAULTS)
 MAIN_OVERTAKE_DEFAULTS.update(
     mode='ftg_pd',
-    fov_angle_deg=140.0,
-    bubble_radius=0.50,
+    fov_angle_deg=135.0,
+    bubble_radius=0.44,
     car_width_safety=0.36,
     inside_width_scale=1.0,
     gap_thresh=1.5,

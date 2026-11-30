@@ -6,8 +6,8 @@ Final-Project launch file: Static-Obstacle and Dynamic-Obstacle (overtaking) cha
   ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic record:=true bag_name:=f1tenth_run_02
 
 Main (ego) car runs the dedicated overtaking controller (`main_overtake_node`).
-In `dynamic` mode, 2 additional real URDF F1Tenth robot cars are spawned consecutively 5 m apart ahead of the ego
-(3 cars total starting from the original Sakhir spawn `(30.78, -22.72, -2.635)` `+0.65 m` clear lane),
+In `dynamic` mode, 3 additional real URDF F1Tenth robot cars are spawned consecutively 5 m apart ahead of the ego
+(4 cars total starting from the original Sakhir spawn `(30.78, -22.72, -2.635)` `+0.65 m` clear lane),
 each driven by the previous project's `lidar_race_node`.
 """
 import math
@@ -20,7 +20,7 @@ from launch.conditions import IfCondition
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 
-# Original Sakhir spawn (30.78, -22.72, -2.635) +0.65m clear lane; 2 opp robots 5m and 10m ahead
+# Original Sakhir spawn (30.78, -22.72, -2.635) +0.65m clear lane; 3 opp robots 5m, 10m, 15m ahead
 EGO = (31.0954, -23.2884, -2.635)
 SPACING = 5.0
 
@@ -35,7 +35,7 @@ def _setup(context, *args, **kwargs):
     bag_name = LaunchConfiguration('bag_name').perform(context)
 
     cfg = yaml.safe_load(open(os.path.join(share, 'config', 'sim.yaml')))['bridge']['ros__parameters']
-    n_opp = 2 if mode == 'dynamic' else 0
+    n_opp = 3 if mode == 'dynamic' else 0
     cfg['num_agent'] = 1 + n_opp
     cfg['map_path'] = os.path.join(share, 'maps', map_name)
     cfg['sx'], cfg['sy'], cfg['stheta'] = EGO
@@ -124,8 +124,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mode', default_value='static'),
         DeclareLaunchArgument('map', default_value='Sakhir_map_edited_01'),
-        DeclareLaunchArgument('opp_max_speed', default_value='4.4'),
-        DeclareLaunchArgument('opp_min_speed', default_value='2.4'),
+        DeclareLaunchArgument('opp_max_speed', default_value='4.6'),
+        DeclareLaunchArgument('opp_min_speed', default_value='2.5'),
         DeclareLaunchArgument('record', default_value='false'),
         DeclareLaunchArgument('bag_name', default_value='f1tenth_run_01'),
         DeclareLaunchArgument('gui', default_value='true'),

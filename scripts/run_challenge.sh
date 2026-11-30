@@ -7,8 +7,8 @@ set -e
 MODE="${1:-static}"
 BAG="${2:-rosbags/final_project/f1tenth_run_$([ "$MODE" = static ] && echo 01 || echo 02)}"
 GUI="${3:-true}"
-OPP_MAX_SPEED="${OPP_MAX_SPEED:-4.4}"
-OPP_MIN_SPEED="${OPP_MIN_SPEED:-2.4}"
+OPP_MAX_SPEED="${OPP_MAX_SPEED:-4.6}"
+OPP_MIN_SPEED="${OPP_MIN_SPEED:-2.5}"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"

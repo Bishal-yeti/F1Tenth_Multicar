@@ -47,7 +47,7 @@ bridge:
     map_img_ext: '.png'
 
     # opponent parameters
-    num_agent: 3
+    num_agent: 4
 
     # ego starting pose on map (original Sakhir spawn (30.78, -22.72) +0.65m clear lane)
     sx: 31.0954

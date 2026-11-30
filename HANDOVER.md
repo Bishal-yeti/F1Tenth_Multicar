@@ -15,15 +15,15 @@ This guide lets you clone the complete working project onto another PC, install 
 | Task Item | Status | Notes / Evidence |
 | :--- | :---: | :--- |
 | Exact user-edited map (`Sakhir_map_edited_01`) | **Done** | Preserved 100% unmodified in [`src/f1tenth_gym_ros/maps/`](src/f1tenth_gym_ros/maps/) |
-| Original Sakhir spawn + 3-car `5.0 m` formation | **Done** | Anchored at original spawn `(30.78, -22.72, -2.635)` `+0.65 m` clear lane |
-| Authentic URDF racecars in RViz2 (no spheres/blocks) | **Done** | `Transient Local` QoS on `RobotModel`, `OPP-RobotModel`, `OPP2-RobotModel`; sphere marker removed |
-| Oriented 4-wheel F1Tenth car renderer (`scripts/render_video.py`) | **Done** | Renders oriented chassis, 4 wheels, rear wing, LiDAR puck, wrapped HUD text (zero circles) |
-| Lockstep multi-agent ROS 2 bridge (`gym_bridge.py`) | **Done** | Prevents multi-agent callback starvation and aligns `0.01 s` `sim_steps` timestamps |
-| Controller tuning (`MainOvertakeCore` + 2× `lidar_race_node`) | **Done** | Tuned `W4` (`car_width_safety=0.36`, `bubble_radius=0.50`, `side_guard_dist=0.48`) |
-| Headless 10-lap Static & 3-car Dynamic verification | **Done** | `0` collisions across all cars; CSVs & `.pkl` logs saved in [`data/final_project/`](data/final_project/) |
-| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & Challenge 2 (`f1tenth_run_02`) rosbags | **Done** | Both 10-lap live ROS 2 runs passed (`0` collisions); bags verified with `info` & `play --rate 0.5` *(gitignored locally due to size; re-recordable anytime)* |
-| Final 10-lap MP4 evidence videos (`static` & `dynamic`) | **Done** | Both `1280×720` H.264 MP4s rendered & visually verified in [`videos/`](videos/) |
-| Live URDF `Transient Local` QoS check & final doc sync | **Done** | Verified `Durability: TRANSIENT_LOCAL` on `/ego`, `/opp`, `/opp2_robot_description`; all docs synced |
+| Original Sakhir spawn + 4-car `5.0 m` formation | **Done** | Anchored at original spawn `(30.78, -22.72, -2.635)` `+0.65 m` clear lane, main car at rear |
+| Authentic default-size URDF racecars in RViz2 (no spheres/blocks) | **Done** | `Transient Local` QoS on `RobotModel`, `OPP-RobotModel`, `OPP2-RobotModel`, `OPP3-RobotModel`; sphere marker removed |
+| True-to-scale 4-wheel F1Tenth car renderer (`scripts/render_video.py`) | **Done** | Exact `0.58 m × 0.31 m` car footprint on full track + `12 m × 12 m` 1:1 Follow-Cam + wrapped HUD text |
+| Lockstep multi-agent ROS 2 bridge (`gym_bridge.py`) + node callback order | **Done** | Startup sync barrier, `odom_sub` before `scan_sub`, `odoms`-before-`scans` publishing (`300 ms` watchdog) |
+| Controller tuning (`MainOvertakeCore` + 3× `lidar_race_node`) | **Done** | Tuned `F3` (`car_width_safety=0.36`, `bubble_radius=0.44`, `fov_angle_deg=135°`, `side_guard_dist=0.48`, `opp=4.6/2.5 m/s`) |
+| Headless 10-lap Static & 4-car Dynamic verification | **Done** | `0` collisions across all 4 cars; CSVs & `.pkl` logs saved in [`data/final_project/`](data/final_project/) |
+| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & 4-car Challenge 2 (`f1tenth_run_02`) rosbags | **Done** | Both 10-lap live ROS 2 runs passed (`0` collisions, perfect `69,113`-msg lockstep); bags verified (`gitignored` due to size) |
+| Final 10-lap MP4 evidence videos (`static` & `dynamic`) | **Done** | Both `1280×720` H.264 1:1 scale MP4s rendered & visually verified in [`videos/`](videos/) |
+| Live 4-car URDF `Transient Local` QoS check & final doc sync | **Done** | Verified `Durability: TRANSIENT_LOCAL` on `/ego`, `/opp`, `/opp2`, `/opp3_robot_description`; all docs synced |
 
 ---
 
@@ -31,13 +31,14 @@ This guide lets you clone the complete working project onto another PC, install 
 
 - **Track**: `src/f1tenth_gym_ros/maps/Sakhir_map_edited_01.{png,yaml}` (`2000×2000`, `0.05695 m/px`, origin `[-26.16613846019197, -46.60161969973893, 0.000000]`). All user-drawn obstacles, wavy lines, and dot markers are untouched.
 - **Starting Grid (`stheta = -2.635 rad`, bottom-right straightaway)**:
-  The original Sakhir spawn `(30.78, -22.72, -2.635)` sits on a thin hand-drawn wavy line, so the formation is shifted `+0.65 m` laterally into the adjacent clear lane with **3 cars total** spaced **`5.0 m`** apart:
+  The original Sakhir spawn `(30.78, -22.72, -2.635)` sits on a thin hand-drawn wavy line, so the formation is shifted `+0.65 m` laterally into the adjacent clear lane with **4 cars total** spaced **`5.0 m`** apart:
   - **Main Car (`ego_racecar`, Blue, `main_overtake_node`)**: `(31.0954, -23.2884, -2.635)` *(rear of formation)*
   - **Opponent 1 (`opp_racecar`, Orange, `opp_lidar_1` / `lidar_race_node`)**: `(26.7234, -25.7144, -2.635)` *(`+5.0 m` ahead)*
   - **Opponent 2 (`opp_racecar2`, Green, `opp_lidar_2` / `lidar_race_node`)**: `(22.3514, -28.1404, -2.635)` *(`+10.0 m` ahead)*
+  - **Opponent 3 (`opp_racecar3`, Purple, `opp_lidar_3` / `lidar_race_node`)**: `(17.9794, -30.5664, -2.635)` *(`+15.0 m` ahead)*
 - **Controllers**:
-  - Main car runs [`MainOvertakeCore`](src/controllers/controllers/main_overtake_core.py) (`car_width_safety = 0.36 m`, `bubble_radius = 0.50 m`, `side_guard_dist = 0.48 m`, `fov_angle_deg = 140.0°`, `max_speed = 11.0 m/s`, `min_speed = 3.2 m/s`, `a_brake = 6.2 m/s²`, `a_lat_max = 7.5 m/s²`, `safety_margin = 1.75 m`).
-  - Both opponent robot cars run our previous project's `lidar_race_node` (`RealLidarRaceCore` with `adaptive_pace=False`, `side_guard=True`, `max_speed=4.4 m/s`, `min_speed=2.4 m/s`, `enable_gui=False`, `enable_hud=False`, `enable_csv=False`).
+  - Main car runs [`MainOvertakeCore`](src/controllers/controllers/main_overtake_core.py) (`F3`: `car_width_safety = 0.36 m`, `bubble_radius = 0.44 m`, `side_guard_dist = 0.48 m`, `fov_angle_deg = 135.0°`, `max_speed = 11.0 m/s`, `min_speed = 3.2 m/s`, `a_brake = 6.2 m/s²`, `a_lat_max = 7.5 m/s²`, `safety_margin = 1.75 m`).
+  - All 3 opponent robot cars run our previous project's `lidar_race_node` (`RealLidarRaceCore` with `adaptive_pace=False`, `side_guard=True`, `max_speed=4.6 m/s`, `min_speed=2.5 m/s`, `enable_gui=False`, `enable_hud=False`, `enable_csv=False`).
 
 ---
 
@@ -45,10 +46,10 @@ This guide lets you clone the complete working project onto another PC, install 
 
 | Challenge | Environment | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Artifacts |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.270 s` *(Lap 5)* | `65.503 s` | `655.0 s` | `0.224 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
-| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.710 s`** *(Lap 1)* | `65.403 s` | `654.030 s` | `0.237 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), `f1tenth_run_01` (`254.1 MiB`, `671.60 s`, `498,174` msgs) |
-| **2. Dynamic Obstacles (3 Cars @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `2× RealLidarRaceCore`) | `10 / 10` | **`0` (all 3 cars)** | `65.430 s` *(Lap 9)* | `69.456 s` | `694.6 s` | `0.233 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`8` overtakes** (`4×` Opp 1, `4×` Opp 2) |
-| **2. Dynamic Obstacles (3 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `2× lidar_race_node`) | `10 / 10` | **`0` (all 3 cars)** | **`65.350 s`** *(Lap 3)* | `69.332 s` | `693.320 s` | `0.233 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), `f1tenth_run_02` (`812.8 MiB`, `716.83 s`, `1,638,587` msgs) |
+| **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
+| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.369 s`** *(Lap 1)* | `65.100 s` | `650.999 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), `f1tenth_run_01` (`253.3 MiB`, `660.19 s`, `495,632` msgs) |
+| **2. Dynamic Obstacles (4 Cars @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `3× RealLidarRaceCore`) | `10 / 10` | **`0` (all 4 cars)** | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`9` overtakes** (`3×` each Opp) |
+| **2. Dynamic Obstacles (4 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 cars)** | **`65.080 s`** *(Lap 6)* | `69.015 s` | `690.154 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), `f1tenth_run_02` (`1.1 GiB`, `967.89 s`, `2,070,209` msgs) |
 
 ---
 
@@ -187,18 +188,18 @@ python3 -c "import f110_gym, gym, numpy, scipy, numba; from controllers.main_ove
 
 ## 3. Step-by-Step Continuation Workflow on the New PC
 
-All physics, spawns, URDF RViz2 settings, and `W4` overtaking gains are already in place and headless-verified. Continue in this exact order on the new PC:
+All physics, spawns, URDF RViz2 settings, and `F3` overtaking gains are already in place and live-ROS-verified. On a fresh PC, run or re-record in this order:
 
 ### Step 1 — Quick Visual Check in RViz2
 ```bash
 cd ~/F1Tenth_Final_Project
 source /opt/ros/humble/setup.bash && source install/setup.bash
 
-# Inspect Challenge 2 (3 URDF racecars @ 5m spacing from original spawn, ego at rear)
+# Inspect Challenge 2 (4 URDF racecars @ 5m spacing from original spawn, ego at rear)
 ./run_race.sh dynamic
 ```
 Confirm in RViz2:
-- All **3 URDF racecars** appear properly (Blue `ego_racecar` rear, Orange `opp_racecar` +5 m, Green `opp_racecar2` +10 m — no circles or blocks).
+- All **4 default-size URDF racecars** appear properly (Blue `ego_racecar` rear, Orange `opp_racecar` +5 m, Green `opp_racecar2` +10 m, Purple `opp_racecar3` +15 m — no circles or blocks).
 - The `Sakhir_map_edited_01` map and Lap Counter / Timer GUI render cleanly.
 - Press `Ctrl+C` once satisfied. (Optionally repeat with `./run_race.sh static`.)
 
@@ -212,7 +213,7 @@ source /opt/ros/humble/setup.bash && source install/setup.bash
 # Challenge 1 — Static Obstacles (pass 'true' for RViz GUI, or 'false' for headless faster execution)
 ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
 
-# Challenge 2 — Dynamic 3-Car Overtaking @ 5m spacing
+# Challenge 2 — Dynamic 4-Car Overtaking @ 5m spacing
 ./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true
 ```
 
@@ -258,17 +259,17 @@ After completing Steps 2–3 on the new PC:
 
 | Path | Purpose |
 | :--- | :--- |
-| [`src/controllers/controllers/main_overtake_core.py`](src/controllers/controllers/main_overtake_core.py) | Main-car reactive Follow-the-Gap + Disparity Extender + Side-Guard core (`W4`: `cw=0.36`, `b=0.50`, `sg=0.48`) |
-| [`src/controllers/controllers/main_overtake_node.py`](src/controllers/controllers/main_overtake_node.py) | Main-car ROS 2 node: lap counter, lap timer, CSV logging, live Tkinter GUI, RViz2 HUD (sphere target removed) |
-| [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Previous project's `RealLidarRaceCore` (`adaptive_pace=False`, `side_guard=True`, `4.4/2.4 m/s`) used by the 2 opponent cars |
-| [`src/controllers/controllers/lidar_race_node.py`](src/controllers/controllers/lidar_race_node.py) | Parameterized ROS 2 opponent node (`/opp_scan{,2}`, `/opp_racecar{,2}/odom`, `/opp_drive{,2}`) |
-| [`src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py`](src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) | Multi-agent bridge with `qos=1` command queues, lockstep command waiting, and `0.01 s`-aligned `sim_steps` timestamps |
-| [`src/f1tenth_gym_ros/launch/challenge_launch.py`](src/f1tenth_gym_ros/launch/challenge_launch.py) | Launches `mode:=static` or `mode:=dynamic` (3 URDF cars @ `5 m`), optional `ros2 bag record` |
-| [`src/f1tenth_gym_ros/launch/gym_bridge.rviz`](src/f1tenth_gym_ros/launch/gym_bridge.rviz) | RViz2 config with `Transient Local` durability on `/ego_robot_description`, `/opp_robot_description`, `/opp2_robot_description` |
-| [`src/f1tenth_gym_ros/config/sim.yaml`](src/f1tenth_gym_ros/config/sim.yaml) | Simulator config set to `Sakhir_map_edited_01`, `num_agent: 3`, and the 3-car original-spawn formation |
+| [`src/controllers/controllers/main_overtake_core.py`](src/controllers/controllers/main_overtake_core.py) | Main-car reactive Follow-the-Gap + Disparity Extender + Side-Guard core (`F3`: `cw=0.36`, `b=0.44`, `fov=135°`, `sg=0.48`) |
+| [`src/controllers/controllers/main_overtake_node.py`](src/controllers/controllers/main_overtake_node.py) | Main-car ROS 2 node: `odom_sub` before `scan_sub`, lap counter, lap timer, CSV logging, live Tkinter GUI, RViz2 HUD (sphere target removed) |
+| [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Previous project's `RealLidarRaceCore` (`adaptive_pace=False`, `side_guard=True`, `4.6/2.5 m/s`) used by the 3 opponent cars |
+| [`src/controllers/controllers/lidar_race_node.py`](src/controllers/controllers/lidar_race_node.py) | Parameterized ROS 2 opponent node (`/opp_scan{,2,3}`, `/opp_racecar{,2,3}/odom`, `/opp_drive{,2,3}`; `odom_sub` before `scan_sub`) |
+| [`src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py`](src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) | Multi-agent bridge with startup sync barrier, `qos=1` command queues, `odoms`-before-`scans` lockstep publishing (`300 ms` watchdog), and `0.01 s`-aligned `sim_steps` timestamps |
+| [`src/f1tenth_gym_ros/launch/challenge_launch.py`](src/f1tenth_gym_ros/launch/challenge_launch.py) | Launches `mode:=static` or `mode:=dynamic` (4 URDF cars @ `5 m`), optional `ros2 bag record` |
+| [`src/f1tenth_gym_ros/launch/gym_bridge.rviz`](src/f1tenth_gym_ros/launch/gym_bridge.rviz) | RViz2 config with `Transient Local` durability on `/ego_robot_description`, `/opp_robot_description`, `/opp2_robot_description`, `/opp3_robot_description` |
+| [`src/f1tenth_gym_ros/config/sim.yaml`](src/f1tenth_gym_ros/config/sim.yaml) | Simulator config set to `Sakhir_map_edited_01`, `num_agent: 4`, and the 4-car original-spawn formation |
 | [`src/f1tenth_gym_ros/maps/Sakhir_map_edited_01.png`](src/f1tenth_gym_ros/maps/Sakhir_map_edited_01.png) | Exact unmodified user-edited Sakhir map |
 | [`scripts/competition_sim.py`](scripts/competition_sim.py) | Headless RK4 verifier with unwrapped centerline overtake counter & all-agent collision detection |
-| [`scripts/render_video.py`](scripts/render_video.py) | Renders `1280×720` H.264 videos with oriented 4-wheel F1Tenth racecars and wrapped unclipped HUD |
+| [`scripts/render_video.py`](scripts/render_video.py) | Renders `1280×720` H.264 videos with true-to-scale `0.58 m × 0.31 m` F1Tenth racecars, `12 m × 12 m` Follow-Cam, and wrapped unclipped HUD |
 | [`scripts/run_challenge.sh`](scripts/run_challenge.sh) | Automated ROS 2 challenge launcher + `zstd` bag recorder + clean 10-lap shutdown |
 | [`setup_f1tenth.sh`](setup_f1tenth.sh) | One-command fresh-PC installer, configurator & smoke tester |
 | [`run_race.sh`](run_race.sh) | Interactive launcher (`static`, `dynamic`, `overtake`, `race`, `sim`, `lidar`, `bench`, `map`, `guide`) |
@@ -277,7 +278,7 @@ After completing Steps 2–3 on the new PC:
 
 ## 5. Troubleshooting Quick Reference
 
-- **URDF cars don't show in RViz2**: Verify `gym_bridge.rviz` keeps `Durability Policy: Transient Local` on `RobotModel`, `OPP-RobotModel`, and `OPP2-RobotModel` (`robot_state_publisher` publishes robot descriptions once with transient-local durability).
+- **URDF cars don't show in RViz2**: Verify `gym_bridge.rviz` keeps `Durability Policy: Transient Local` on `RobotModel`, `OPP-RobotModel`, `OPP2-RobotModel`, and `OPP3-RobotModel` (`robot_state_publisher` publishes robot descriptions once with transient-local durability).
 - **RViz2 map area is solid black (WSL2 / Intel / AMD)**: Ensure `LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe` is exported or launch via `./run_race.sh static` / `./run_race.sh dynamic` (which calls `ensure_rviz_map_ready`).
 - **`ros2 bag info` / `play` fails on `.db3.zstd`**: Install `sudo apt install -y ros-humble-rosbag2-compression-zstd`.
 - **Map not found after cloning to a new username/directory**: Either run `./setup_f1tenth.sh` (rewrites `sim.yaml` `map_path`) or launch via `challenge_launch.py` / `gym_bridge_launch.py` (resolves `map_path` relative to `f1tenth_gym_ros/maps`).
