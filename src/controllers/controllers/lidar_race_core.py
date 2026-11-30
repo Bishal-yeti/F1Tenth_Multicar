@@ -14,7 +14,7 @@ Key Features:
    any obstacle comes within 0.48m, guaranteeing immunity to 0-30ms ROS 2 timer latency.
 """
 
-from controllers.ftg_core import FollowGapCore, DEFAULTS
+from controllers.ftg_core import FollowGapCore, DEFAULTS, MAX_STEER
 import numpy as np
 
 # 10-Stage Progressive, Multi-Delay-Verified Pace Trims (verified 10/10 laps at 0ms, 10ms, AND 20ms latency):
@@ -87,11 +87,12 @@ class RealLidarRaceCore(FollowGapCore):
     Real-Time LiDAR Dynamic Racing Core (Version 2) with 10-Stage Latency-Hardened Adaptive Pace Evolution
     and Pure-LiDAR Straightaway Anti-Fluctuation Stabilizer.
     """
-    def __init__(self, adaptive_pace=True, **params):
+    def __init__(self, adaptive_pace=True, side_guard=False, **params):
         p = dict(DEFAULTS_V2)
         p.update(params)
         super().__init__(**p)
         self.adaptive_pace = adaptive_pace
+        self.side_guard = bool(side_guard)
         self.trim_idx = 0
         self.downshifted_this_lap = False
         self.prev_speed_cmd = 0.0
@@ -134,4 +135,23 @@ class RealLidarRaceCore(FollowGapCore):
         """
         steer, speed = super().step(ranges, angle_min, angle_inc, current_vel)
         speed = apply_straightaway_drs(self, ranges, steer, speed)
+        if self.side_guard and self.center_idx is not None:
+            raw = np.nan_to_num(np.asarray(ranges, dtype=np.float64), nan=0.0, posinf=30.0, neginf=0.0)
+            c = self.center_idx
+            i15 = int(round(np.deg2rad(15.0) / angle_inc))
+            i85 = int(round(np.deg2rad(85.0) / angle_inc))
+            d_left = float(np.min(raw[c + i15:c + i85]))
+            d_right = float(np.min(raw[c - i85:c - i15]))
+            d_front = float(np.min(raw[c - i15:c + i15]))
+            if d_left < 0.45 and d_left < d_right:
+                push = (0.45 - d_left) / 0.28 * 0.30
+                steer = float(np.clip(steer - push, -MAX_STEER, MAX_STEER))
+                speed = min(speed, max(2.2, speed * (d_left / 0.45)))
+            elif d_right < 0.45 and d_right < d_left:
+                push = (0.45 - d_right) / 0.28 * 0.30
+                steer = float(np.clip(steer + push, -MAX_STEER, MAX_STEER))
+                speed = min(speed, max(2.2, speed * (d_right / 0.45)))
+            if d_front < 1.2:
+                speed = min(speed, max(2.0, 2.5 * d_front))
+            self.last_cmd = (steer, speed)
         return steer, speed

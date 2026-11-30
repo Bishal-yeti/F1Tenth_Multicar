@@ -25,6 +25,7 @@ setup(
             'gap_node = controllers.gap_node:main',
             'lidar_race_node = controllers.lidar_race_node:main',
             'qualifier_node = controllers.qualifier_node:main',
+            'main_overtake_node = controllers.main_overtake_node:main',
             'purepursuit_node = controllers.purepursuit_node:main',
             'rrt_node = controllers.rrt_node:main',
             'mpc_node = controllers.mpc_node:main',

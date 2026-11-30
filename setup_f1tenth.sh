@@ -65,9 +65,11 @@ for pkg in \
   "ros-${ROS_DISTRO}-robot-state-publisher" \
   "ros-${ROS_DISTRO}-teleop-twist-keyboard" \
   "ros-${ROS_DISTRO}-tf-transformations" \
+  "ros-${ROS_DISTRO}-rosbag2-compression-zstd" \
   "python3-colcon-common-extensions" \
   "python3-pip" \
-  "python3-tk"; do
+  "python3-tk" \
+  "ffmpeg"; do
   if ! dpkg -s "$pkg" >/dev/null 2>&1; then
     MISSING_PKGS+=("$pkg")
   fi
@@ -196,6 +198,7 @@ python3 - "$SIM_YAML" << 'EOF'
 import os, yaml
 import f110_gym, gym
 from controllers.lidar_race_core import RealLidarRaceCore
+from controllers.main_overtake_core import MainOvertakeCore
 from controllers.qualifier_core import QualifierLidarCore
 from controllers.telemetry_gui import RaceTelemetryGUI
 from ament_index_python.packages import get_package_share_directory
@@ -208,13 +211,18 @@ assert os.path.exists(mp + conf["map_img_ext"]), f"Missing map image: {mp}{conf[
 share_maps = os.path.join(get_package_share_directory("f1tenth_gym_ros"), "maps")
 map_count = len([x for x in os.listdir(share_maps) if x.endswith(".yaml")])
 print(f"      ✅ Active Map Verified : {mp} ({map_count} official tracks installed)")
-print("      ✅ Controllers Verified: lidar_race_node, qualifier_node, gap_node, telemetry_gui")
+print("      ✅ Controllers Verified: main_overtake_node, lidar_race_node, qualifier_node, gap_node, telemetry_gui")
 EOF
 
 echo ""
 echo "=============================================================================="
 echo "  ✅ ALL CHECKS PASSED — READY TO RACE ON THIS PC ($USER)!"
 echo "=============================================================================="
+echo "  [FINAL PROJECT CHALLENGES]"
+echo "     ./run_race.sh static    # Challenge 1: Static Obstacles (Sakhir_map_edited_01)"
+echo "     ./run_race.sh dynamic   # Challenge 2: Dynamic 3-Car Overtaking @ 5m Spacing"
+echo "     See HANDOVER.md for full continuation, rosbag, and video instructions."
+echo ""
 echo "  [OPTION A] ONE COMMAND (Sim + RViz + AI Controller in 1 Window):"
 echo "     ./run_race.sh race      (or just './run_race.sh' and press Enter!)"
 echo ""

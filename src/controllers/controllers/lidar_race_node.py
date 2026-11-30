@@ -41,6 +41,14 @@ class LidarRaceNode(Node):
         self.declare_parameter('stop_after_target_laps', True)
         self.declare_parameter('auto_reset_on_start', True)
         self.declare_parameter('adaptive_pace', True)
+        self.declare_parameter('side_guard', False)
+        self.declare_parameter('scan_topic', '/scan')
+        self.declare_parameter('odom_topic', '/ego_racecar/odom')
+        self.declare_parameter('drive_topic', '/drive')
+        self.declare_parameter('robot_frame', 'ego_racecar/base_link')
+        self.declare_parameter('enable_gui', True)
+        self.declare_parameter('enable_hud', True)
+        self.declare_parameter('enable_csv', True)
         self.declare_parameter('csv_log_path', 'data/lap_times_sakhir_v2_fast.csv')
         self.declare_parameter('gains_csv_path', 'data/lap_time_gains_sakhir.csv')
 
@@ -55,10 +63,18 @@ class LidarRaceNode(Node):
                 core_params[key] = str(val)
 
         adaptive_pace = bool(self.get_parameter('adaptive_pace').value)
-        self.core = RealLidarRaceCore(adaptive_pace=adaptive_pace, **core_params)
+        side_guard = bool(self.get_parameter('side_guard').value)
+        self.core = RealLidarRaceCore(adaptive_pace=adaptive_pace, side_guard=side_guard, **core_params)
         self.target_laps = int(self.get_parameter('target_laps').value)
         self.stop_after_target_laps = bool(self.get_parameter('stop_after_target_laps').value)
         self.auto_reset_on_start = bool(self.get_parameter('auto_reset_on_start').value)
+        self.scan_topic = str(self.get_parameter('scan_topic').value)
+        self.odom_topic = str(self.get_parameter('odom_topic').value)
+        self.drive_topic = str(self.get_parameter('drive_topic').value)
+        self.robot_frame = str(self.get_parameter('robot_frame').value)
+        self.enable_gui = bool(self.get_parameter('enable_gui').value)
+        self.enable_hud = bool(self.get_parameter('enable_hud').value)
+        self.enable_csv = bool(self.get_parameter('enable_csv').value)
         self.csv_log_path = str(self.get_parameter('csv_log_path').value)
         self.gains_csv_path = str(self.get_parameter('gains_csv_path').value)
 
@@ -98,26 +114,30 @@ class LidarRaceNode(Node):
         self.path_msg.header.frame_id = 'map'
 
         # Launch Live Graphical Telemetry & Lap Timer Window (background daemon thread)
-        self.gui = RaceTelemetryGUI(
-            title="F1Tenth Sakhir GP — Live Speedometer & Lap Timer Window (LiDAR v2)",
-            target_laps=self.target_laps,
+        self.gui = (
+            RaceTelemetryGUI(
+                title="F1Tenth Sakhir GP — Live Speedometer & Lap Timer Window (LiDAR v2)",
+                target_laps=self.target_laps,
+            )
+            if self.enable_gui else None
         )
 
         # ROS 2 Publishers
-        self.drive_pub = self.create_publisher(AckermannDriveStamped, '/drive', 10)
-        self.lap_count_pub = self.create_publisher(Int32, '/lap_count', 10)
-        self.lap_time_pub = self.create_publisher(Float32, '/lap_time', 10)
-        self.best_lap_pub = self.create_publisher(Float32, '/best_lap_time', 10)
-        self.telemetry_pub = self.create_publisher(String, '/race_telemetry', 10)
-        self.marker_pub = self.create_publisher(MarkerArray, '/lap_hud_markers', 10)
-        self.hud_marker_pub = self.create_publisher(Marker, '/ftg_hud_marker', 10)
-        self.target_marker_pub = self.create_publisher(Marker, '/ftg_target_marker', 10)
-        self.traj_marker_pub = self.create_publisher(Marker, '/ftg_trajectory_marker', 10)
-        self.path_pub = self.create_publisher(Path, '/ftg_path', 10)
+        self.drive_pub = self.create_publisher(AckermannDriveStamped, self.drive_topic, 10)
+        if self.enable_hud:
+            self.lap_count_pub = self.create_publisher(Int32, '/lap_count', 10)
+            self.lap_time_pub = self.create_publisher(Float32, '/lap_time', 10)
+            self.best_lap_pub = self.create_publisher(Float32, '/best_lap_time', 10)
+            self.telemetry_pub = self.create_publisher(String, '/race_telemetry', 10)
+            self.marker_pub = self.create_publisher(MarkerArray, '/lap_hud_markers', 10)
+            self.hud_marker_pub = self.create_publisher(Marker, '/ftg_hud_marker', 10)
+            self.target_marker_pub = self.create_publisher(Marker, '/ftg_target_marker', 10)
+            self.traj_marker_pub = self.create_publisher(Marker, '/ftg_trajectory_marker', 10)
+            self.path_pub = self.create_publisher(Path, '/ftg_path', 10)
 
         # ROS 2 Subscribers (queue depth 1 ensures zero stale-message backlog under RViz2 CPU load)
-        self.scan_sub = self.create_subscription(LaserScan, '/scan', self.lidar_callback, 1)
-        self.odom_sub = self.create_subscription(Odometry, '/ego_racecar/odom', self.odom_callback, 1)
+        self.scan_sub = self.create_subscription(LaserScan, self.scan_topic, self.lidar_callback, 1)
+        self.odom_sub = self.create_subscription(Odometry, self.odom_topic, self.odom_callback, 1)
 
         # Connection status tracking & friendly reminder
         self.received_first_scan = False
@@ -230,7 +250,7 @@ class LidarRaceNode(Node):
         if dist_to_start > 8.0 and self.distance_traveled_this_lap > 150.0:
             self.left_start_zone = True
 
-        gate_radius = 5.0  # Sakhir track width is ~7.5m; 5.0m ensures full corridor coverage
+        gate_radius = 6.0  # Sakhir track width is ~7.5m; 6.0m ensures full corridor coverage
         min_lap_duration = 20.0
         min_lap_distance = 280.0
         elapsed_lap = t_sim - (self.lap_start_time or t_sim)
@@ -270,9 +290,10 @@ class LidarRaceNode(Node):
             self.min_wall_clearance_this_lap = float('inf')
             self.peak_velocity_this_lap = self.current_vel
 
-            self.lap_count_pub.publish(Int32(data=self.current_lap))
-            self.lap_time_pub.publish(Float32(data=float(lap_time)))
-            self.best_lap_pub.publish(Float32(data=float(self.best_lap_time)))
+            if self.enable_hud:
+                self.lap_count_pub.publish(Int32(data=self.current_lap))
+                self.lap_time_pub.publish(Float32(data=float(lap_time)))
+                self.best_lap_pub.publish(Float32(data=float(self.best_lap_time)))
 
             if self.stop_after_target_laps and self.current_lap >= self.target_laps:
                 self._finish_race_and_stop()
@@ -301,18 +322,20 @@ class LidarRaceNode(Node):
         box += "\n╚══════════════════════════════════════════════════════════════════════════════╝"
         self.get_logger().info(box)
 
-        self.gui.add_completed_lap(
-            lap_num=self.current_lap,
-            trim=used_trim,
-            lap_time=lap_time,
-            gain_vs_lap1=gain_vs_lap1,
-            gain_vs_prev=gain_vs_prev,
-            lap_dist=self.distance_traveled_this_lap,
-            peak_speed=self.peak_velocity_this_lap,
-            min_clear=self.min_wall_clearance_this_lap,
-        )
+        if self.gui is not None:
+            self.gui.add_completed_lap(
+                lap_num=self.current_lap,
+                trim=used_trim,
+                lap_time=lap_time,
+                gain_vs_lap1=gain_vs_lap1,
+                gain_vs_prev=gain_vs_prev,
+                lap_dist=self.distance_traveled_this_lap,
+                peak_speed=self.peak_velocity_this_lap,
+                min_clear=self.min_wall_clearance_this_lap,
+            )
 
-        self._append_lap_to_csv(lap_time, used_trim, gain_vs_lap1, gain_vs_prev, cum_saved, avg_lap, total_time)
+        if self.enable_csv:
+            self._append_lap_to_csv(lap_time, used_trim, gain_vs_lap1, gain_vs_prev, cum_saved, avg_lap, total_time)
 
     def _append_lap_to_csv(self, lap_time, used_trim, gain_vs_lap1, gain_vs_prev, cum_saved, avg_lap, total_time):
         mode = 'w' if self.current_lap == 1 else 'a'
@@ -384,11 +407,12 @@ class LidarRaceNode(Node):
         )
         self.get_logger().info(ticker)
 
-        stat_msg = (
-            f"LAP={self.current_lap}/{self.target_laps};TRIM={self.core.trim_label};"
-            f"TIME={elapsed:.2f};BEST={best_lap_str};LAST={last_lap_str};GAIN={last_gain_str};SPD={self.current_vel:.2f}"
-        )
-        self.telemetry_pub.publish(String(data=stat_msg))
+        if self.enable_hud:
+            stat_msg = (
+                f"LAP={self.current_lap}/{self.target_laps};TRIM={self.core.trim_label};"
+                f"TIME={elapsed:.2f};BEST={best_lap_str};LAST={last_lap_str};GAIN={last_gain_str};SPD={self.current_vel:.2f}"
+            )
+            self.telemetry_pub.publish(String(data=stat_msg))
 
     def _finish_race_and_stop(self, reason=None):
         self.race_finished = True
@@ -500,9 +524,9 @@ class LidarRaceNode(Node):
             self._finish_race_and_stop(reason="TRACK_DEPARTURE_VOID")
             return
 
-        # Case 3: Lap duration timeout (normal lap is ~40s; >90s indicates vehicle is lost or stuck)
-        if self.left_start_zone and elapsed_lap > 90.0:
-            self.get_logger().error(f"EMERGENCY HALT: Lap time exceeded 90.0s safety timeout (current={elapsed_lap:.1f}s)! Halting vehicle and saving race results.")
+        # Case 3: Lap duration timeout (slow opponents take ~100s/lap; >140s indicates lost or stuck)
+        if self.left_start_zone and elapsed_lap > 140.0:
+            self.get_logger().error(f"EMERGENCY HALT: Lap time exceeded 140.0s safety timeout (current={elapsed_lap:.1f}s)! Halting vehicle and saving race results.")
             self._finish_race_and_stop(reason="LAP_TIMEOUT_LOST_OR_STUCK")
             return
 
@@ -521,7 +545,7 @@ class LidarRaceNode(Node):
 
         drive_msg = AckermannDriveStamped()
         drive_msg.header.stamp = scan_msg.header.stamp
-        drive_msg.header.frame_id = 'ego_racecar/base_link'
+        drive_msg.header.frame_id = self.robot_frame
         drive_msg.drive.steering_angle = float(steer)
         drive_msg.drive.speed = float(speed)
         self.drive_pub.publish(drive_msg)
@@ -539,23 +563,24 @@ class LidarRaceNode(Node):
         )
 
         # Update the separate Live Graphical Telemetry Window
-        self.gui.update_live(
-            status=status_str,
-            trim=self.core.trim_label,
-            current_lap=self.current_lap,
-            current_lap_time=elapsed,
-            best_lap_time=self.best_lap_time if self.lap_times else None,
-            cum_saved=cum_saved,
-            speed_mps=self.current_vel,
-            peak_speed_mps=self.peak_velocity_this_lap,
-            steer_rad=self.prev_steer,
-            lap_dist_m=self.distance_traveled_this_lap,
-            total_dist_m=self.total_distance,
-            min_clearance_m=self.min_wall_clearance_this_lap,
-            collisions=self.total_collisions,
-        )
+        if self.gui is not None:
+            self.gui.update_live(
+                status=status_str,
+                trim=self.core.trim_label,
+                current_lap=self.current_lap,
+                current_lap_time=elapsed,
+                best_lap_time=self.best_lap_time if self.lap_times else None,
+                cum_saved=cum_saved,
+                speed_mps=self.current_vel,
+                peak_speed_mps=self.peak_velocity_this_lap,
+                steer_rad=self.prev_steer,
+                lap_dist_m=self.distance_traveled_this_lap,
+                total_dist_m=self.total_distance,
+                min_clearance_m=self.min_wall_clearance_this_lap,
+                collisions=self.total_collisions,
+            )
 
-        if self.race_finished:
+        if self.race_finished or not self.enable_hud:
             return
 
         marker_array = MarkerArray()

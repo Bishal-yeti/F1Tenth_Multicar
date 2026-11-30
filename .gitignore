@@ -52,3 +52,11 @@ qtcreator-*
 # Catkin custom files
 CATKIN_IGNORE
 
+# Python caches & OS junk
+**/__pycache__/
+*.pyo
+.DS_Store
+
+# Large generated final-project rosbags (record fresh on target PC via ./scripts/run_challenge.sh)
+rosbags/final_project/f1tenth_run_*
+

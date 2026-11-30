@@ -14,6 +14,7 @@ SIM_YAML="$REPO_DIR/src/f1tenth_gym_ros/config/sim.yaml"
 # Verified drivable starting poses: "MapName|sx|sy|stheta|Description"
 MAPS=(
   "Sakhir_map|30.78|-22.72|-2.635|Bahrain Sakhir GP (Default Competition Track)"
+  "Sakhir_map_edited_01|31.0954|-23.2884|-2.635|Bahrain Sakhir GP — Edited with Static Obstacles (Final Project)"
   "Catalunya_map|0.0|0.0|-2.145|Circuit de Barcelona-Catalunya (Spain)"
   "Sepang_map|0.0|0.0|0.096|Sepang International Circuit (Malaysia)"
   "Zandvoort_map|0.0|0.0|1.220|Circuit Zandvoort (Netherlands)"
@@ -80,7 +81,7 @@ with open(yaml_path, "w") as f:
 if os.path.exists(rviz_path):
     with open(rviz_path, "r") as f:
         rtxt = f.read()
-    if map_name == "Sakhir_map":
+    if map_name.startswith("Sakhir_map"):
         fx, fy, dist = "30.25", "12.16", "145"
     else:
         fx, fy, dist = "0", "0", "110"

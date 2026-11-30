@@ -99,7 +99,7 @@ EOF"
     [ -d "$(dirname "$build_rviz")" ] && cp -f "$src_rviz" "$build_rviz" 2>/dev/null || true
     [ -d "$(dirname "$inst_rviz")" ] && cp -f "$src_rviz" "$inst_rviz" 2>/dev/null || true
   fi
-  for lf in gym_bridge_launch.py race_launch.py; do
+  for lf in gym_bridge_launch.py race_launch.py challenge_launch.py opp_racecar2.xacro opp_racecar3.xacro; do
     local src_lf="$REPO_DIR/src/f1tenth_gym_ros/launch/$lf"
     local build_lf="$REPO_DIR/build/f1tenth_gym_ros/launch/$lf"
     local inst_lf="$REPO_DIR/install/f1tenth_gym_ros/share/f1tenth_gym_ros/launch/$lf"
@@ -250,8 +250,23 @@ case "$ACTION" in
     fi
     ;;
 
+  static)
+    ensure_rviz_map_ready
+    exec ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
+    ;;
+
+  dynamic)
+    ensure_rviz_map_ready
+    exec ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
+    ;;
+
+  overtake)
+    ensure_rviz_map_ready
+    exec ros2 run controllers main_overtake_node
+    ;;
+
   *)
-    echo "Usage: ./run_race.sh [race|sim|lidar|qualifier|gap|bench|map|guide]"
+    echo "Usage: ./run_race.sh [race|sim|lidar|qualifier|gap|bench|map|guide|static|dynamic|overtake]"
     exit 1
     ;;
 esac

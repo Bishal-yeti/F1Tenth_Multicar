@@ -43,21 +43,29 @@ bridge:
 
     # map parameters (portable map name — automatically resolved for ANY Linux username!)
     # Use `./switch_map.sh` to switch between all 12 bundled maps automatically.
-    map_path: 'Sakhir_map'
+    map_path: 'Sakhir_map_edited_01'
     map_img_ext: '.png'
 
     # opponent parameters
-    num_agent: 1
+    num_agent: 3
 
-    # ego starting pose on map
-    sx: 30.78
-    sy: -22.72
+    # ego starting pose on map (original Sakhir spawn (30.78, -22.72) +0.65m clear lane)
+    sx: 31.0954
+    sy: -23.2884
     stheta: -2.635
 
-    # opp starting pose on map
-    sx1: 9.5
-    sy1: 8.5
-    stheta1: 3.14
+    # opp starting poses on map (consecutive 5.0 m spacing ahead of ego)
+    sx1: 26.7234
+    sy1: -25.7144
+    stheta1: -2.635
+
+    sx2: 22.3514
+    sy2: -28.1404
+    stheta2: -2.635
+
+    sx3: 17.9794
+    sy3: -30.5664
+    stheta3: -2.635
 
     # teleop
     kb_teleop: True
