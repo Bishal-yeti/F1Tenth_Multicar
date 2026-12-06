@@ -61,6 +61,7 @@ class MainOvertakeNode(Node):
         self.current_speed_cmd = 0.0
 
         self.start_pose = None
+        self.prev_s_along_start = None
         self.current_pose = (0.0, 0.0)
         self.current_yaw = 0.0
         self.prev_pose = None
@@ -145,6 +146,7 @@ class MainOvertakeNode(Node):
         t_sim = self._sim_time(msg.header.stamp)
         if self.start_pose is None:
             self.start_pose = (x, y, yaw)
+            self.prev_s_along_start = 0.0
             self.race_start_time = t_sim
             self.lap_start_time = t_sim
             self.prev_pose = (x, y)
@@ -158,6 +160,7 @@ class MainOvertakeNode(Node):
             if step_dist > 5.0:
                 self.get_logger().warn(f'Simulator reset detected ({step_dist:.2f}m). Resetting lap timer.')
                 self.start_pose = (x, y, yaw)
+                self.prev_s_along_start = 0.0
                 self.current_lap = 0
                 self.race_start_time = t_sim
                 self.lap_start_time = t_sim
@@ -185,7 +188,13 @@ class MainOvertakeNode(Node):
 
         x0, y0, yaw0 = self.start_pose
         x, y = self.current_pose
-        dist_to_start = float(np.hypot(x - x0, y - y0))
+        dx, dy = x - x0, y - y0
+        dist_to_start = float(np.hypot(dx, dy))
+        fx, fy = float(np.cos(yaw0)), float(np.sin(yaw0))
+        s_along = dx * fx + dy * fy
+        lat_offset = abs(-dx * fy + dy * fx)
+        crossed_line = (self.prev_s_along_start is not None and self.prev_s_along_start < 0.0 <= s_along)
+        self.prev_s_along_start = s_along
 
         if dist_to_start > 8.0 and self.distance_traveled_this_lap > 150.0:
             self.left_start_zone = True
@@ -196,7 +205,7 @@ class MainOvertakeNode(Node):
         elapsed_lap = t_sim - (self.lap_start_time or t_sim)
         yaw_diff = abs(np.arctan2(np.sin(self.current_yaw - yaw0), np.cos(self.current_yaw - yaw0)))
 
-        if (self.left_start_zone and dist_to_start < gate_radius and
+        if (self.left_start_zone and crossed_line and lat_offset < gate_radius and
                 elapsed_lap > min_lap_duration and self.distance_traveled_this_lap > min_lap_distance and
                 yaw_diff < 1.3):
             self.current_lap += 1

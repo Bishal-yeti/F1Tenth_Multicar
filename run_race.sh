@@ -1,28 +1,20 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# 🏎️  F1Tenth Autonomous Racing Master Launcher
-# Zero-Search, Step-by-Step Autonomous Racing Suite
+# F1Tenth_Multicar Launcher (Sakhir_map_edited_01)
 #
 # Usage:
-#   ./run_race.sh            (Interactive menu)
-#   ./run_race.sh dynamic    (★ Challenge 2: 4-Car Dynamic Overtaking @ 5m spacing + RViz2)
-#   ./run_race.sh static     (★ Challenge 1: Static Obstacles on Sakhir_map_edited_01 + RViz2)
-#   ./run_race.sh race       (All-in-One Single-Car Race: Sim + RViz2 + Adaptive LiDAR AI)
-#   ./run_race.sh sim        (Terminal 1: Launch Simulator + RViz2 alone)
-#   ./run_race.sh overtake   (Terminal 2: Run Main F3 Overtaking Controller)
-#   ./run_race.sh lidar      (Terminal 2: Run Stable 10-Stage Adaptive AI)
-#   ./run_race.sh qualifier  (Terminal 2: Run Fast-Start Qualifier Mode)
-#   ./run_race.sh gap        (Terminal 2: Run Version 1 Endurance AI)
-#   ./run_race.sh bench      (Headless 10-Lap 4-Car Physics Benchmark - No RViz)
-#   ./run_race.sh map        (Interactive 13-Track Circuit Switcher)
-#   ./run_race.sh guide      (View Final Project Technical Report & Reference)
+#   ./run_race.sh               (Interactive menu)
+#   ./run_race.sh static        (Challenge 1: Solo Static Obstacles — main_overtake_node)
+#   ./run_race.sh static_lidar  (Solo Comparison: lidar_race_node on Sakhir_map_edited_01)
+#   ./run_race.sh dynamic       (Challenge 2: 4-Car Dynamic Overtaking @ 5 m spacing)
+#   ./run_race.sh bench         (Headless 10-lap 4-car RK4 benchmark — no RViz2)
+#   ./run_race.sh guide         (Display Technical Report & Oral Defense Reference)
 # ==============================================================================
 set -e
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
 
-# Auto-detect installed ROS 2 distro
 for d in humble jazzy foxy galactic iron; do
   if [ -f "/opt/ros/$d/setup.bash" ]; then
     ROS_DISTRO="$d"
@@ -31,7 +23,7 @@ for d in humble jazzy foxy galactic iron; do
 done
 
 if [ -z "$ROS_DISTRO" ]; then
-  echo "❌ ROS 2 is not detected. Run './setup_f1tenth.sh' first to install everything!"
+  echo "ROS 2 is not detected. Run './setup_f1tenth.sh' first."
   exit 1
 fi
 
@@ -42,32 +34,21 @@ if [ -f "$REPO_DIR/install/setup.bash" ]; then
   # shellcheck disable=SC1091
   source "$REPO_DIR/install/setup.bash"
 else
-  echo "⚠️  Workspace not built yet. Building ROS 2 workspace (colcon build)..."
+  echo "Workspace not built yet. Running colcon build..."
   colcon build --symlink-install
   # shellcheck disable=SC1091
   source "$REPO_DIR/install/setup.bash"
 fi
 
-# Read current active track name
-ACTIVE_MAP="Sakhir_map"
-if [ -f "$REPO_DIR/src/f1tenth_gym_ros/config/sim.yaml" ]; then
-  ACTIVE_MAP="$(grep "map_path:" "$REPO_DIR/src/f1tenth_gym_ros/config/sim.yaml" | head -n1 | sed -e "s/.*map_path:[ ']*//" -e "s/['\"].*//" | xargs basename)"
-fi
-
-# Auto-check & fix RViz2 black map patch (WSL2 d3d12 driver + GLSL 120 dual-sampler + rviz config sync)
 ensure_rviz_map_ready() {
-  # 1. On WSL2, Mesa's d3d12 (OpenGL-over-DirectX12) driver fails to render Ogre's 8-bit
-  #    GL_LUMINANCE8 map texture (producing a black square). Force Mesa's llvmpipe rasterizer.
   if [ -d /mnt/wslg ] || grep -qi microsoft /proc/version 2>/dev/null; then
     export LIBGL_ALWAYS_SOFTWARE=1
     export GALLIUM_DRIVER=llvmpipe
   fi
 
-  # 2. Apply single-sampler GLSL 1.20 shader fix
   local frag="/opt/ros/$ROS_DISTRO/share/rviz_rendering/ogre_media/materials/glsl120/indexed_8bit_image.frag"
   local mat="/opt/ros/$ROS_DISTRO/share/rviz_rendering/ogre_media/materials/scripts/indexed_8bit_image.material"
   if [ -f "$frag" ] && ! grep -q "Single-sampler GLSL 120" "$frag"; then
-    echo "🔧 Applying universal RViz2 Map shader fix (prevents black patch on fresh PCs)..."
     sudo bash -c "cat << 'EOF' > \"$frag\"
 #version 120
 
@@ -93,184 +74,55 @@ EOF"
       sudo sed -i 's/^\([[:space:]]*\)param_named palette int 1/\1\/\/ param_named palette int 1/' "$mat" || true
     fi
   fi
-
-  # 3. Sync source gym_bridge.rviz and launch files to build/ and install/ (even if symlinked to build/)
-  local src_rviz="$REPO_DIR/src/f1tenth_gym_ros/launch/gym_bridge.rviz"
-  local build_rviz="$REPO_DIR/build/f1tenth_gym_ros/launch/gym_bridge.rviz"
-  local inst_rviz="$REPO_DIR/install/f1tenth_gym_ros/share/f1tenth_gym_ros/launch/gym_bridge.rviz"
-  if [ -f "$src_rviz" ]; then
-    [ -d "$(dirname "$build_rviz")" ] && cp -f "$src_rviz" "$build_rviz" 2>/dev/null || true
-    [ -d "$(dirname "$inst_rviz")" ] && cp -f "$src_rviz" "$inst_rviz" 2>/dev/null || true
-  fi
-  for lf in gym_bridge_launch.py race_launch.py challenge_launch.py ego_racecar.xacro opp_racecar.xacro opp_racecar2.xacro opp_racecar3.xacro; do
-    local src_lf="$REPO_DIR/src/f1tenth_gym_ros/launch/$lf"
-    local build_lf="$REPO_DIR/build/f1tenth_gym_ros/launch/$lf"
-    local inst_lf="$REPO_DIR/install/f1tenth_gym_ros/share/f1tenth_gym_ros/launch/$lf"
-    if [ -f "$src_lf" ]; then
-      [ -d "$(dirname "$build_lf")" ] && cp -f "$src_lf" "$build_lf" 2>/dev/null || true
-      [ -d "$(dirname "$inst_lf")" ] && cp -f "$src_lf" "$inst_lf" 2>/dev/null || true
-    fi
-  done
-  # 4. Sync updated Python nodes (controllers & gym_bridge) to build/ and install/
-  if [ -d "$REPO_DIR/build/controllers/controllers" ]; then
-    cp -f "$REPO_DIR/src/controllers/controllers/"*.py "$REPO_DIR/build/controllers/controllers/" 2>/dev/null || true
-  fi
-  if [ -d "$REPO_DIR/build/f1tenth_gym_ros/f1tenth_gym_ros" ]; then
-    cp -f "$REPO_DIR/src/f1tenth_gym_ros/f1tenth_gym_ros/"*.py "$REPO_DIR/build/f1tenth_gym_ros/f1tenth_gym_ros/" 2>/dev/null || true
-  fi
-  for py_inst in "$REPO_DIR"/install/controllers/lib/python*/site-packages/controllers; do
-    [ -d "$py_inst" ] && cp -f "$REPO_DIR/src/controllers/controllers/"*.py "$py_inst/" 2>/dev/null || true
-  done
-  for py_inst in "$REPO_DIR"/install/f1tenth_gym_ros/lib/python*/site-packages/f1tenth_gym_ros; do
-    [ -d "$py_inst" ] && cp -f "$REPO_DIR/src/f1tenth_gym_ros/f1tenth_gym_ros/"*.py "$py_inst/" 2>/dev/null || true
-  done
 }
 
 ACTION="$1"
 if [ -z "$ACTION" ]; then
   echo "=============================================================================="
-  echo "  🏎️  F1TENTH MULTICAR AUTONOMOUS RACING LAUNCHER"
+  echo "  F1Tenth_Multicar Launcher (Sakhir_map_edited_01 | ROS 2 $ROS_DISTRO)"
   echo "=============================================================================="
-  echo "  Active Track : $ACTIVE_MAP  (Use Option [9] or './scripts/switch_map.sh' to change)"
-  echo "  ROS 2 Distro : $ROS_DISTRO"
-  echo "------------------------------------------------------------------------------"
-  echo "  FINAL PROJECT 4-CAR CHALLENGES (1-CLICK):"
-  echo "  [1] dynamic   ★ Challenge 2: 4-Car Dynamic Overtaking (1 Ego + 3 Opponents @ 5m)"
-  echo "  [2] static    ★ Challenge 1: Static Obstacles (Sakhir_map_edited_01)"
-  echo ""
-  echo "  SINGLE-CAR MODES & TOOLS:"
-  echo "  [3] race      - All-in-One Single-Car Race: Sim + RViz2 + Adaptive LiDAR AI"
-  echo "  [4] sim       - Terminal 1: Launch Simulator + RViz2 alone"
-  echo "  [5] overtake  - Terminal 2: Run Main F3 Overtaking Controller"
-  echo "  [6] lidar     - Terminal 2: Run Stable 10-Stage Adaptive AI Controller"
-  echo "  [7] qualifier - Terminal 2: Run Fast-Start Qualifier AI Mode (Q-T6 -> Q-T8)"
-  echo "  [8] gap       - Terminal 2: Run Version 1 Endurance AI Controller"
-  echo "  [9] map       - Switch Circuit Track (Choose from 13 bundled circuits)"
-  echo " [10] bench     - Run Headless 10-Lap 4-Car Dynamic Physics Benchmark (No GUI)"
-  echo " [11] guide     - Display Final Project Technical Report & Oral Defense Reference"
+  echo "  [1] static        - Challenge 1: Solo Static Obstacles (main_overtake_node)"
+  echo "  [2] static_lidar  - Solo Comparison: lidar_race_node on Sakhir_map_edited_01"
+  echo "  [3] dynamic       - Challenge 2: 4-Car Dynamic Overtaking (1 Ego + 3 Opponents)"
+  echo "  [4] bench         - Headless 10-lap 4-car physics benchmark (no GUI)"
+  echo "  [5] guide         - View Final Project Technical Report (docs/FINAL_PROJECT.md)"
   echo "=============================================================================="
-  read -r -p "Choose an option [1-11] (Default is 1: 4-Car Dynamic Challenge): " choice
+  read -r -p "Choose an option [1-5] (Default 3: dynamic): " choice
   case "$choice" in
-    ""|1) ACTION="dynamic" ;;
-    2)    ACTION="static" ;;
-    3)    ACTION="race" ;;
-    4)    ACTION="sim" ;;
-    5)    ACTION="overtake" ;;
-    6)    ACTION="lidar" ;;
-    7)    ACTION="qualifier" ;;
-    8)    ACTION="gap" ;;
-    9)    ACTION="map" ;;
-    10)   ACTION="bench" ;;
-    11)   ACTION="guide" ;;
-    *)    echo "❌ Invalid choice."; exit 1 ;;
+    1)    ACTION="static" ;;
+    2)    ACTION="static_lidar" ;;
+    ""|3) ACTION="dynamic" ;;
+    4)    ACTION="bench" ;;
+    5)    ACTION="guide" ;;
+    *)    echo "Invalid choice."; exit 1 ;;
   esac
 fi
 
 case "$ACTION" in
-  race)
-    ensure_rviz_map_ready
-    echo "=============================================================================="
-    echo "  🏎️  STARTING ALL-IN-ONE AUTONOMOUS RACE (SIMULATOR + RVIZ2 + AI CONTROLLER)"
-    echo "=============================================================================="
-    echo "  Track : $ACTIVE_MAP"
-    echo "  AI    : Stable 10-Stage Adaptive LiDAR (V2)"
-    echo "  Press Ctrl+C at any time to stop everything."
-    echo "=============================================================================="
-    exec ros2 launch f1tenth_gym_ros race_launch.py controller:=lidar
-    ;;
-
-  sim)
-    ensure_rviz_map_ready
-    echo ""
-    echo "╔══════════════════════════════════════════════════════════════════════════════╗"
-    echo "║  🏎️  STEP 1/2: F1TENTH SIMULATOR & RVIZ2 STARTING (TERMINAL 1)                 ║"
-    echo "╠══════════════════════════════════════════════════════════════════════════════╣"
-    echo "║  ⚠️  IMPORTANT NOTICE:                                                       ║"
-    echo "║      The racecar will NOT move yet! It is waiting at the start line for an   ║"
-    echo "║      autonomous controller to publish steering and speed commands.           ║"
-    echo "║                                                                              ║"
-    echo "║  👉 STEP 2: OPEN A SECOND TERMINAL WINDOW (OR SPLIT PANE) AND RUN:           ║"
-    echo "║         cd $REPO_DIR"
-    echo "║         ./run_race.sh lidar      # Stable 10-Stage Adaptive AI (Recommended) ║"
-    echo "║      OR:                                                                     ║"
-    echo "║         ./run_race.sh qualifier  # Fast-Start Qualifier AI (Q-T6->Q-T8)      ║"
-    echo "║         ./run_race.sh gap        # Version 1 Endurance AI                    ║"
-    echo "╚══════════════════════════════════════════════════════════════════════════════╝"
-    echo ""
-    sleep 2
-    exec ros2 launch f1tenth_gym_ros gym_bridge_launch.py
-    ;;
-
-  lidar)
-    ensure_rviz_map_ready
-    echo "=============================================================================="
-    echo "  🏎️  LAUNCHING STABLE 10-STAGE ADAPTIVE LIDAR AI CONTROLLER (TERMINAL 2)"
-    echo "=============================================================================="
-    echo "  If the car does not move, ensure the simulator is running in Terminal 1:"
-    echo "  👉 Run './run_race.sh sim' in another terminal"
-    echo "=============================================================================="
-    exec ros2 run controllers lidar_race_node
-    ;;
-
-  qualifier)
-    ensure_rviz_map_ready
-    echo "=============================================================================="
-    echo "  ⚡ LAUNCHING FAST-START QUALIFIER TIME-ATTACK CONTROLLER (TERMINAL 2)"
-    echo "=============================================================================="
-    echo "  If the car does not move, ensure the simulator is running in Terminal 1:"
-    echo "  👉 Run './run_race.sh sim' in another terminal"
-    echo "=============================================================================="
-    exec ros2 run controllers qualifier_node
-    ;;
-
-  gap)
-    ensure_rviz_map_ready
-    echo "=============================================================================="
-    echo "  🛡️  LAUNCHING VERSION 1 ENDURANCE CENTERLINE CONTROLLER (TERMINAL 2)"
-    echo "=============================================================================="
-    echo "  If the car does not move, ensure the simulator is running in Terminal 1:"
-    echo "  👉 Run './run_race.sh sim' in another terminal"
-    echo "=============================================================================="
-    exec ros2 run controllers gap_node
-    ;;
-
-  bench)
-    exec python3 "$REPO_DIR/scripts/competition_sim.py" --mode dynamic --laps 10 --num-opp 3
-    ;;
-
-  map)
-    exec "$REPO_DIR/scripts/switch_map.sh"
-    ;;
-
-  guide)
-    if [ -f "$REPO_DIR/docs/FINAL_PROJECT.md" ]; then
-      if command -v less >/dev/null 2>&1; then
-        less "$REPO_DIR/docs/FINAL_PROJECT.md"
-      else
-        cat "$REPO_DIR/docs/FINAL_PROJECT.md"
-      fi
-    else
-      echo "Guide file: $REPO_DIR/docs/FINAL_PROJECT.md"
-    fi
-    ;;
-
   static)
     ensure_rviz_map_ready
     exec ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
     ;;
-
+  static_lidar)
+    ensure_rviz_map_ready
+    exec ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static_lidar
+    ;;
   dynamic)
     ensure_rviz_map_ready
     exec ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
     ;;
-
-  overtake)
-    ensure_rviz_map_ready
-    exec ros2 run controllers main_overtake_node
+  bench)
+    exec python3 "$REPO_DIR/scripts/competition_sim.py" --mode dynamic --laps 10 --num-opp 3
     ;;
-
+  guide)
+    if command -v less >/dev/null 2>&1; then
+      less "$REPO_DIR/docs/FINAL_PROJECT.md"
+    else
+      cat "$REPO_DIR/docs/FINAL_PROJECT.md"
+    fi
+    ;;
   *)
-    echo "Usage: ./run_race.sh [race|sim|lidar|qualifier|gap|bench|map|guide|static|dynamic|overtake]"
+    echo "Usage: ./run_race.sh [static|static_lidar|dynamic|bench|guide]"
     exit 1
     ;;
 esac

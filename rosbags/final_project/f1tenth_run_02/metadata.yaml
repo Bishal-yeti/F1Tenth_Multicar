@@ -2,29 +2,35 @@ rosbag2_bagfile_information:
   version: 5
   storage_identifier: sqlite3
   duration:
-    nanoseconds: 857631608225
+    nanoseconds: 784759439295
   starting_time:
-    nanoseconds_since_epoch: 1796569481426956573
-  message_count: 1728087
+    nanoseconds_since_epoch: 1796574726172296773
+  message_count: 1747564
   topics_with_message_count:
     - topic_metadata:
-        name: /opp_drive2
+        name: /opp_drive
         type: ackermann_msgs/msg/AckermannDriveStamped
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
-    - topic_metadata:
-        name: /opp_racecar3/odom
-        type: nav_msgs/msg/Odometry
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
+      message_count: 69189
     - topic_metadata:
         name: /scan
         type: sensor_msgs/msg/LaserScan
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
+      message_count: 69189
+    - topic_metadata:
+        name: /opp_drive2
+        type: ackermann_msgs/msg/AckermannDriveStamped
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 69189
+    - topic_metadata:
+        name: /opp_racecar3/odom
+        type: nav_msgs/msg/Odometry
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 69189
     - topic_metadata:
         name: /best_lap_time
         type: std_msgs/msg/Float32
@@ -36,28 +42,16 @@ rosbag2_bagfile_information:
         type: ackermann_msgs/msg/AckermannDriveStamped
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69114
-    - topic_metadata:
-        name: /opp_racecar2/odom
-        type: nav_msgs/msg/Odometry
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
-    - topic_metadata:
-        name: /opp_racecar/odom
-        type: nav_msgs/msg/Odometry
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
-    - topic_metadata:
-        name: /ftg_trajectory_marker
-        type: visualization_msgs/msg/Marker
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 6436
+      message_count: 69192
     - topic_metadata:
         name: /ego_robot_description
         type: std_msgs/msg/String
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 1
+    - topic_metadata:
+        name: /map
+        type: nav_msgs/msg/OccupancyGrid
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
       message_count: 1
@@ -68,17 +62,11 @@ rosbag2_bagfile_information:
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
       message_count: 1
     - topic_metadata:
-        name: /opp_drive
-        type: ackermann_msgs/msg/AckermannDriveStamped
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
-    - topic_metadata:
         name: /ftg_hud_marker
         type: visualization_msgs/msg/Marker
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 6442
+      message_count: 6452
     - topic_metadata:
         name: /opp3_robot_description
         type: std_msgs/msg/String
@@ -90,13 +78,31 @@ rosbag2_bagfile_information:
         type: nav_msgs/msg/Odometry
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
+      message_count: 69189
     - topic_metadata:
         name: /tf
         type: tf2_msgs/msg/TFMessage
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 1086348
+      message_count: 1105125
+    - topic_metadata:
+        name: /opp_racecar2/odom
+        type: nav_msgs/msg/Odometry
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 69189
+    - topic_metadata:
+        name: /opp_racecar/odom
+        type: nav_msgs/msg/Odometry
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 69189
+    - topic_metadata:
+        name: /ftg_trajectory_marker
+        type: visualization_msgs/msg/Marker
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 6446
     - topic_metadata:
         name: /opp_robot_description
         type: std_msgs/msg/String
@@ -110,11 +116,23 @@ rosbag2_bagfile_information:
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false\n- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
       message_count: 4
     - topic_metadata:
-        name: /map
-        type: nav_msgs/msg/OccupancyGrid
+        name: /race_telemetry
+        type: std_msgs/msg/String
         serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 1\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 1
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 346
+    - topic_metadata:
+        name: /lap_hud_markers
+        type: visualization_msgs/msg/MarkerArray
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 6452
+    - topic_metadata:
+        name: /opp_drive3
+        type: ackermann_msgs/msg/AckermannDriveStamped
+        serialization_format: cdr
+        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
+      message_count: 69189
     - topic_metadata:
         name: /lap_time
         type: std_msgs/msg/Float32
@@ -122,29 +140,11 @@ rosbag2_bagfile_information:
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
       message_count: 10
     - topic_metadata:
-        name: /opp_drive3
-        type: ackermann_msgs/msg/AckermannDriveStamped
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 69115
-    - topic_metadata:
         name: /lap_count
         type: std_msgs/msg/Int32
         serialization_format: cdr
         offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
       message_count: 10
-    - topic_metadata:
-        name: /lap_hud_markers
-        type: visualization_msgs/msg/MarkerArray
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 6442
-    - topic_metadata:
-        name: /race_telemetry
-        type: std_msgs/msg/String
-        serialization_format: cdr
-        offered_qos_profiles: "- history: 3\n  depth: 0\n  reliability: 1\n  durability: 2\n  deadline:\n    sec: 9223372036\n    nsec: 854775807\n  lifespan:\n    sec: 9223372036\n    nsec: 854775807\n  liveliness: 1\n  liveliness_lease_duration:\n    sec: 9223372036\n    nsec: 854775807\n  avoid_ros_namespace_conventions: false"
-      message_count: 346
   compression_format: zstd
   compression_mode: FILE
   relative_file_paths:
@@ -174,139 +174,139 @@ rosbag2_bagfile_information:
   files:
     - path: f1tenth_run_02_0.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569481426956573
+        nanoseconds_since_epoch: 1796574726172296773
       duration:
-        nanoseconds: 47226360283
-      message_count: 77422
+        nanoseconds: 41854536495
+      message_count: 78699
     - path: f1tenth_run_02_1.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569528655972340
+        nanoseconds_since_epoch: 1796574768028272997
       duration:
-        nanoseconds: 43650109947
-      message_count: 82105
+        nanoseconds: 39562548456
+      message_count: 83513
     - path: f1tenth_run_02_2.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569572306314703
+        nanoseconds_since_epoch: 1796574807591088858
       duration:
-        nanoseconds: 41517159134
-      message_count: 78551
+        nanoseconds: 36488459686
+      message_count: 80068
     - path: f1tenth_run_02_3.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569613823684252
+        nanoseconds_since_epoch: 1796574844079825949
       duration:
-        nanoseconds: 43477869989
-      message_count: 77232
+        nanoseconds: 35363146858
+      message_count: 78846
     - path: f1tenth_run_02_4.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569657301794657
+        nanoseconds_since_epoch: 1796574879443215512
       duration:
-        nanoseconds: 40062322467
-      message_count: 77232
+        nanoseconds: 34359523627
+      message_count: 78939
     - path: f1tenth_run_02_5.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569697365591127
+        nanoseconds_since_epoch: 1796574913804164568
       duration:
-        nanoseconds: 40467970802
-      message_count: 77087
+        nanoseconds: 35980185288
+      message_count: 78956
     - path: f1tenth_run_02_6.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569737835730879
+        nanoseconds_since_epoch: 1796574949784657560
       duration:
-        nanoseconds: 41568146390
-      message_count: 77078
+        nanoseconds: 35492898621
+      message_count: 78921
     - path: f1tenth_run_02_7.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569779405529584
+        nanoseconds_since_epoch: 1796574985277715583
       duration:
-        nanoseconds: 40373480386
-      message_count: 77270
+        nanoseconds: 33446870745
+      message_count: 78888
     - path: f1tenth_run_02_8.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569819779212181
+        nanoseconds_since_epoch: 1796575018724916934
       duration:
-        nanoseconds: 43589869293
-      message_count: 77188
+        nanoseconds: 36890755943
+      message_count: 78884
     - path: f1tenth_run_02_9.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569863369228982
+        nanoseconds_since_epoch: 1796575055617193103
       duration:
-        nanoseconds: 41537858454
-      message_count: 77372
+        nanoseconds: 34982295089
+      message_count: 78847
     - path: f1tenth_run_02_10.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569904907296347
+        nanoseconds_since_epoch: 1796575090599762697
       duration:
-        nanoseconds: 35740288574
-      message_count: 78721
+        nanoseconds: 33698280663
+      message_count: 78915
     - path: f1tenth_run_02_11.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569940648935391
+        nanoseconds_since_epoch: 1796575124298239764
       duration:
-        nanoseconds: 36015149155
-      message_count: 78766
+        nanoseconds: 35387266976
+      message_count: 78934
     - path: f1tenth_run_02_12.db3
       starting_time:
-        nanoseconds_since_epoch: 1796569976664294457
+        nanoseconds_since_epoch: 1796575159686815963
       duration:
-        nanoseconds: 33983031267
-      message_count: 78669
+        nanoseconds: 34034678573
+      message_count: 78853
     - path: f1tenth_run_02_13.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570010648553688
+        nanoseconds_since_epoch: 1796575193722351950
       duration:
-        nanoseconds: 34145917708
-      message_count: 78732
+        nanoseconds: 34302913286
+      message_count: 78915
     - path: f1tenth_run_02_14.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570044794739210
+        nanoseconds_since_epoch: 1796575228026695360
       duration:
-        nanoseconds: 36643279392
-      message_count: 78676
+        nanoseconds: 35916042550
+      message_count: 78836
     - path: f1tenth_run_02_15.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570081438225513
+        nanoseconds_since_epoch: 1796575263942962614
       duration:
-        nanoseconds: 35083250649
-      message_count: 78640
+        nanoseconds: 34537475235
+      message_count: 78884
     - path: f1tenth_run_02_16.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570116521896884
+        nanoseconds_since_epoch: 1796575298481933075
       duration:
-        nanoseconds: 35012272463
-      message_count: 78729
+        nanoseconds: 34618348241
+      message_count: 78893
     - path: f1tenth_run_02_17.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570151534404759
+        nanoseconds_since_epoch: 1796575333101505237
       duration:
-        nanoseconds: 33688147134
-      message_count: 78647
+        nanoseconds: 33543881649
+      message_count: 78918
     - path: f1tenth_run_02_18.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570185223807459
+        nanoseconds_since_epoch: 1796575366646751909
       duration:
-        nanoseconds: 36957302953
-      message_count: 78750
+        nanoseconds: 34663566773
+      message_count: 78920
     - path: f1tenth_run_02_19.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570222186089772
+        nanoseconds_since_epoch: 1796575401312149714
       duration:
-        nanoseconds: 36653161784
-      message_count: 78700
+        nanoseconds: 34554326119
+      message_count: 78888
     - path: f1tenth_run_02_20.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570258839771983
+        nanoseconds_since_epoch: 1796575435868080561
       duration:
-        nanoseconds: 36277884019
-      message_count: 78713
+        nanoseconds: 33088971997
+      message_count: 78905
     - path: f1tenth_run_02_21.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570295118981772
+        nanoseconds_since_epoch: 1796575468957959873
       duration:
-        nanoseconds: 37034680653
-      message_count: 78667
+        nanoseconds: 35662109471
+      message_count: 78951
     - path: f1tenth_run_02_22.db3
       starting_time:
-        nanoseconds_since_epoch: 1796570332154860688
+        nanoseconds_since_epoch: 1796575504620977960
       duration:
-        nanoseconds: 6903704110
-      message_count: 5140
+        nanoseconds: 6310758108
+      message_count: 6191

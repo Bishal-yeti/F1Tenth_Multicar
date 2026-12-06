@@ -84,6 +84,7 @@ class LidarRaceNode(Node):
 
         # Lap counter, timer & time-gain state
         self.start_pose = None
+        self.prev_s_along_start = None
         self.current_pose = (0.0, 0.0)
         self.prev_pose = None
         self.current_lap = 0
@@ -201,6 +202,7 @@ class LidarRaceNode(Node):
 
         if self.start_pose is None:
             self.start_pose = (x, y, yaw)
+            self.prev_s_along_start = 0.0
             self.race_start_time = t_sim
             self.lap_start_time = t_sim
             self.prev_pose = (x, y)
@@ -216,6 +218,7 @@ class LidarRaceNode(Node):
                     f"Simulator reset / vehicle jump detected ({step_dist:.2f}m)! Resetting lap timer."
                 )
                 self.start_pose = (x, y, yaw)
+                self.prev_s_along_start = 0.0
                 self.current_lap = 0
                 self.race_start_time = t_sim
                 self.lap_start_time = t_sim
@@ -245,19 +248,25 @@ class LidarRaceNode(Node):
 
         x0, y0, yaw0 = self.start_pose
         x, y = self.current_pose
-        dist_to_start = float(np.hypot(x - x0, y - y0))
+        dx, dy = x - x0, y - y0
+        dist_to_start = float(np.hypot(dx, dy))
+        fx, fy = float(np.cos(yaw0)), float(np.sin(yaw0))
+        s_along = dx * fx + dy * fy
+        lat_offset = abs(-dx * fy + dy * fx)
+        crossed_line = (self.prev_s_along_start is not None and self.prev_s_along_start < 0.0 <= s_along)
+        self.prev_s_along_start = s_along
 
         if dist_to_start > 8.0 and self.distance_traveled_this_lap > 150.0:
             self.left_start_zone = True
 
-        gate_radius = 6.0  # Sakhir track width is ~7.5m; 6.0m ensures full corridor coverage
+        gate_radius = 6.0  # Sakhir track width is ~7.5m; 6.0m lateral gate covers full corridor
         min_lap_duration = 20.0
         min_lap_distance = 280.0
         elapsed_lap = t_sim - (self.lap_start_time or t_sim)
 
         yaw_diff = abs(np.arctan2(np.sin(self.current_yaw - yaw0), np.cos(self.current_yaw - yaw0)))
 
-        if (self.left_start_zone and dist_to_start < gate_radius and
+        if (self.left_start_zone and crossed_line and lat_offset < gate_radius and
             elapsed_lap > min_lap_duration and self.distance_traveled_this_lap > min_lap_distance and
             yaw_diff < 1.3):
             self.current_lap += 1

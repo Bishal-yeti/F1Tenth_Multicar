@@ -1,14 +1,14 @@
 """
-Final-Project launch file: Static-Obstacle and Dynamic-Obstacle (overtaking) challenges on the edited Sakhir map.
+Final-Project launch file: Static-Obstacle, Solo lidar_race_node Comparison, and 4-Car Dynamic Overtaking.
 
   ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
+  ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static_lidar
   ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
   ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic record:=true bag_name:=f1tenth_run_02
 
-Main (ego) car runs the dedicated overtaking controller (`main_overtake_node`).
-In `dynamic` mode, 3 additional real URDF F1Tenth robot cars are spawned consecutively 5 m apart ahead of the ego
-(4 cars total starting from the original Sakhir spawn `(30.78, -22.72, -2.635)` `+0.65 m` clear lane),
-each driven by the previous project's `lidar_race_node`.
+- `static`       : Main (ego) car alone with `main_overtake_node` on Sakhir_map_edited_01.
+- `static_lidar` : Main (ego) car alone with `lidar_race_node` on Sakhir_map_edited_01 (solo comparison).
+- `dynamic`      : Main car (`main_overtake_node`) + 3 real URDF opponents (`lidar_race_node`) @ 5 m spacing.
 """
 import math
 import os
@@ -28,9 +28,12 @@ SPACING = 5.0
 def _setup(context, *args, **kwargs):
     share = get_package_share_directory('f1tenth_gym_ros')
     mode = LaunchConfiguration('mode').perform(context)
+    if mode not in ('static', 'static_lidar', 'dynamic'):
+        raise ValueError(f"Unsupported mode '{mode}'. Use static, static_lidar, or dynamic.")
     map_name = LaunchConfiguration('map').perform(context)
     opp_max_speed = float(LaunchConfiguration('opp_max_speed').perform(context))
     opp_min_speed = float(LaunchConfiguration('opp_min_speed').perform(context))
+    gui_enabled = LaunchConfiguration('gui').perform(context).lower() == 'true'
     record = LaunchConfiguration('record').perform(context).lower() == 'true'
     bag_name = LaunchConfiguration('bag_name').perform(context)
 
@@ -74,18 +77,43 @@ def _setup(context, *args, **kwargs):
             remappings=[('/robot_description', desc_topic)]))
 
     os.makedirs('data/final_project', exist_ok=True)
-    csv = ('data/final_project/ros_challenge1_static_laps.csv' if mode == 'static'
-           else 'data/final_project/ros_challenge2_dynamic_laps.csv')
-    gains_csv = ('data/final_project/ros_challenge1_gains.csv' if mode == 'static'
-                 else 'data/final_project/ros_challenge2_gains.csv')
+    if mode == 'static_lidar':
+        csv = 'data/final_project/ros_solo_lidar_race_laps.csv'
+        gains_csv = 'data/final_project/ros_solo_lidar_race_gains.csv'
+        controllers = [Node(
+            package='controllers',
+            executable='lidar_race_node',
+            name='lidar_race_node',
+            output='screen',
+            parameters=[{
+                'adaptive_pace': True,
+                'side_guard': False,
+                'target_laps': 10,
+                'stop_after_target_laps': True,
+                'scan_topic': '/scan',
+                'odom_topic': '/ego_racecar/odom',
+                'drive_topic': '/drive',
+                'robot_frame': 'ego_racecar/base_link',
+                'enable_gui': gui_enabled,
+                'enable_hud': True,
+                'enable_csv': True,
+                'csv_log_path': csv,
+                'gains_csv_path': gains_csv,
+            }],
+        )]
+    else:
+        csv = ('data/final_project/ros_challenge1_static_laps.csv' if mode == 'static'
+               else 'data/final_project/ros_challenge2_dynamic_laps.csv')
+        gains_csv = ('data/final_project/ros_challenge1_gains.csv' if mode == 'static'
+                     else 'data/final_project/ros_challenge2_gains.csv')
 
-    controllers = [Node(
-        package='controllers',
-        executable='main_overtake_node',
-        name='main_overtake_node',
-        output='screen',
-        parameters=[{'csv_log_path': csv, 'gains_csv_path': gains_csv, 'target_laps': 10}],
-    )]
+        controllers = [Node(
+            package='controllers',
+            executable='main_overtake_node',
+            name='main_overtake_node',
+            output='screen',
+            parameters=[{'csv_log_path': csv, 'gains_csv_path': gains_csv, 'target_laps': 10}],
+        )]
     for k in range(1, n_opp + 1):
         sfx = '' if k == 1 else str(k)
         ns = 'opp_racecar' + sfx
@@ -118,7 +146,7 @@ def _setup(context, *args, **kwargs):
             '--compression-mode', 'file', '--compression-format', 'zstd',
             '--max-bag-size', '40000000',
         ]
-        if mode == 'static':
+        if mode in ('static', 'static_lidar'):
             bag_cmd.append('-a')
         else:
             bag_cmd.extend([
