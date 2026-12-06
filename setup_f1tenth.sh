@@ -24,9 +24,11 @@ esac
 ROS_DISTRO="${ROS_DISTRO:-$DEFAULT_DISTRO}"
 PIP_EXTRA=""
 NUMPY_SPEC="numpy==1.22.0"
+MPL_SPEC="matplotlib>=3.5.0,<3.9.0"
 if [ "$UBUNTU_CODENAME" = "noble" ]; then
   PIP_EXTRA="--break-system-packages"
   NUMPY_SPEC="numpy<2.0"
+  MPL_SPEC="matplotlib>=3.5.0"
 fi
 
 echo "  Current PC User          : $USER"
@@ -102,7 +104,7 @@ else
     "pyopengl" \
     "transforms3d>=0.4.1" \
     "shapely>=1.8.5" \
-    "matplotlib>=3.5.0"
+    "$MPL_SPEC"
 
   if [ ! -d "$HOME/f1tenth_gym" ]; then
     git clone https://github.com/f1tenth/f1tenth_gym.git "$HOME/f1tenth_gym"

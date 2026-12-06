@@ -117,5 +117,9 @@ if [ -f "/opt/ros/$ROS_DISTRO/setup.bash" ]; then
   source "/opt/ros/$ROS_DISTRO/setup.bash"
   (cd "$REPO_DIR" && colcon build --symlink-install --packages-select f1tenth_gym_ros >/dev/null)
   echo "✅ Rebuilt f1tenth_gym_ros. Ready to race on $MAP_NAME!"
-  echo "👉 Launch with: ./run_race.sh dynamic (or ./run_race.sh static / ./run_race.sh race)"
+  if [ "$MAP_NAME" = "Sakhir_map_edited_01" ]; then
+    echo "👉 Launch with: ./run_race.sh dynamic (4-car) or ./run_race.sh static (1-car)"
+  else
+    echo "👉 Launch with: ./run_race.sh race (or Terminal 1: ./run_race.sh sim & Terminal 2: ./run_race.sh lidar)"
+  fi
 fi

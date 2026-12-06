@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, TimerAction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
 from launch.substitutions import LaunchConfiguration, PythonExpression, Command
 from launch.conditions import IfCondition
 from launch_ros.actions import Node
@@ -43,48 +43,47 @@ def get_rviz_wsl_env() -> dict:
     return {}
 
 
-def generate_launch_description():
-    ld = LaunchDescription()
-
-    # 1. Launch arguments
-    controller_arg = DeclareLaunchArgument(
-        'controller',
-        default_value='lidar',
-        description='Autonomous controller to launch: lidar, qualifier, gap, or none'
-    )
-    ld.add_action(controller_arg)
-
-    # 2. Config & Map resolution
-    config = os.path.join(
-        get_package_share_directory('f1tenth_gym_ros'),
-        'config',
-        'sim.yaml'
-    )
-    config_dict = yaml.safe_load(open(config, 'r'))
-    num_agent = config_dict['bridge']['ros__parameters']['num_agent']
+def _launch_setup(context, *args, **kwargs):
+    controller = LaunchConfiguration('controller').perform(context)
+    gui = LaunchConfiguration('gui').perform(context).lower() == 'true'
+    num_agent = int(LaunchConfiguration('num_agent').perform(context))
     has_opp = num_agent > 1
+
+    share_dir = get_package_share_directory('f1tenth_gym_ros')
+    config = os.path.join(share_dir, 'config', 'sim.yaml')
+    config_dict = yaml.safe_load(open(config, 'r'))
     resolved_map_path = resolve_map_path(config_dict['bridge']['ros__parameters']['map_path'])
 
-    # 3. Simulator backend bridge node
-    bridge_node = Node(
+    actions = []
+
+    if gui:
+        actions.append(Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz',
+            arguments=['-d', resolve_rviz_config()],
+            additional_env=get_rviz_wsl_env()
+        ))
+
+    actions.append(Node(
         package='f1tenth_gym_ros',
         executable='gym_bridge',
         name='bridge',
-        parameters=[config, {'map_path': resolved_map_path}],
+        parameters=[config, {'map_path': resolved_map_path, 'num_agent': num_agent}],
         output='screen'
-    )
+    ))
 
-    # 4. RViz2 visualization
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz',
-        arguments=['-d', resolve_rviz_config()],
-        additional_env=get_rviz_wsl_env()
-    )
+    actions.append(Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_localization',
+        output='screen',
+        parameters=[{'use_sim_time': False},
+                    {'autostart': True},
+                    {'node_names': ['map_server']}]
+    ))
 
-    # 5. Nav2 Map Server & Lifecycle Manager
-    map_server_node = Node(
+    actions.append(Node(
         package='nav2_map_server',
         executable='map_server',
         name='map_server',
@@ -93,89 +92,73 @@ def generate_launch_description():
                     {'frame_id': 'map'},
                     {'output': 'screen'},
                     {'use_sim_time': False}]
-    )
-    nav_lifecycle_node = Node(
-        package='nav2_lifecycle_manager',
-        executable='lifecycle_manager',
-        name='lifecycle_manager_localization',
-        output='screen',
-        parameters=[{'use_sim_time': False},
-                    {'autostart': True},
-                    {'node_names': ['map_server']}]
-    )
+    ))
 
-    # 6. Ego Racecar Robot State Publisher (URDF/TF)
-    ego_robot_publisher = Node(
+    actions.append(Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
         name='ego_robot_state_publisher',
-        parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'ego_racecar.xacro')])}],
+        parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'ego_racecar.xacro')])}],
         remappings=[('/robot_description', 'ego_robot_description')]
-    )
-
-    # 7. Autonomous Controllers (delayed by 2.0s to allow map server & bridge to initialize)
-    lidar_race_node = Node(
-        package='controllers',
-        executable='lidar_race_node',
-        name='lidar_race_node',
-        output='screen',
-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('controller'), "' == 'lidar'"]))
-    )
-    qualifier_node = Node(
-        package='controllers',
-        executable='qualifier_node',
-        name='qualifier_node',
-        output='screen',
-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('controller'), "' == 'qualifier'"]))
-    )
-    gap_node = Node(
-        package='controllers',
-        executable='gap_node',
-        name='gap_node',
-        output='screen',
-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('controller'), "' == 'gap'"]))
-    )
-
-    delayed_controllers = TimerAction(
-        period=2.0,
-        actions=[lidar_race_node, qualifier_node, gap_node]
-    )
-
-    # Assemble Launch Tree
-    ld.add_action(rviz_node)
-    ld.add_action(bridge_node)
-    ld.add_action(nav_lifecycle_node)
-    ld.add_action(map_server_node)
-    ld.add_action(ego_robot_publisher)
+    ))
 
     if has_opp:
-        opp_robot_publisher = Node(
+        actions.append(Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
             name='opp_robot_state_publisher',
-            parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar.xacro')])}],
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar.xacro')])}],
             remappings=[('/robot_description', 'opp_robot_description')]
-        )
-        ld.add_action(opp_robot_publisher)
+        ))
     if num_agent >= 3:
-        opp2_robot_publisher = Node(
+        actions.append(Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
             name='opp2_robot_state_publisher',
-            parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar2.xacro')])}],
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar2.xacro')])}],
             remappings=[('/robot_description', 'opp2_robot_description')]
-        )
-        ld.add_action(opp2_robot_publisher)
+        ))
     if num_agent >= 4:
-        opp3_robot_publisher = Node(
+        actions.append(Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
             name='opp3_robot_state_publisher',
-            parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar3.xacro')])}],
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar3.xacro')])}],
             remappings=[('/robot_description', 'opp3_robot_description')]
-        )
-        ld.add_action(opp3_robot_publisher)
+        ))
 
-    ld.add_action(delayed_controllers)
+    ctrl_map = {
+        'lidar': ('lidar_race_node', {'enable_gui': gui}),
+        'overtake': ('main_overtake_node', {'enable_gui': gui}),
+        'qualifier': ('qualifier_node', {'enable_gui': gui}),
+        'gap': ('gap_node', {}),
+    }
+    if controller in ctrl_map:
+        exe, params = ctrl_map[controller]
+        node_kwargs = dict(package='controllers', executable=exe, name=exe, output='screen')
+        if params:
+            node_kwargs['parameters'] = [params]
+        actions.append(TimerAction(period=2.0, actions=[Node(**node_kwargs)]))
 
-    return ld
+    return actions
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'controller',
+            default_value='lidar',
+            description='Autonomous controller to launch: lidar, overtake, qualifier, gap, or none'
+        ),
+        DeclareLaunchArgument(
+            'num_agent',
+            default_value='1',
+            description='Number of vehicles (default 1 for single-car race across any of the 13 maps)'
+        ),
+        DeclareLaunchArgument(
+            'gui',
+            default_value='true',
+            description='Launch RViz2 and Tkinter telemetry GUI (true/false)'
+        ),
+        OpaqueFunction(function=_launch_setup),
+    ])

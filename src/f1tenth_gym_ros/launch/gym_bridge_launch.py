@@ -21,8 +21,9 @@
 # SOFTWARE.
 
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch_ros.actions import Node
-from launch.substitutions import Command
+from launch.substitutions import Command, LaunchConfiguration
 from ament_index_python.packages import get_package_share_directory
 import os
 import yaml
@@ -62,33 +63,41 @@ def get_rviz_wsl_env() -> dict:
     return {}
 
 
-def generate_launch_description():
-    ld = LaunchDescription()
-    config = os.path.join(
-        get_package_share_directory('f1tenth_gym_ros'),
-        'config',
-        'sim.yaml'
-        )
+def _launch_setup(context, *args, **kwargs):
+    share_dir = get_package_share_directory('f1tenth_gym_ros')
+    config = os.path.join(share_dir, 'config', 'sim.yaml')
     config_dict = yaml.safe_load(open(config, 'r'))
-    num_agent = config_dict['bridge']['ros__parameters']['num_agent']
+    num_agent = int(LaunchConfiguration('num_agent').perform(context))
+    gui = LaunchConfiguration('gui').perform(context).lower() == 'true'
     has_opp = num_agent > 1
-    teleop = config_dict['bridge']['ros__parameters']['kb_teleop']
     resolved_map_path = resolve_map_path(config_dict['bridge']['ros__parameters']['map_path'])
 
-    bridge_node = Node(
+    actions = []
+    if gui:
+        actions.append(Node(
+            package='rviz2',
+            executable='rviz2',
+            name='rviz',
+            arguments=['-d', resolve_rviz_config()],
+            additional_env=get_rviz_wsl_env()
+        ))
+
+    actions.append(Node(
         package='f1tenth_gym_ros',
         executable='gym_bridge',
         name='bridge',
-        parameters=[config, {'map_path': resolved_map_path}]
-    )
-    rviz_node = Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz',
-        arguments=['-d', resolve_rviz_config()],
-        additional_env=get_rviz_wsl_env()
-    )
-    map_server_node = Node(
+        parameters=[config, {'map_path': resolved_map_path, 'num_agent': num_agent}]
+    ))
+    actions.append(Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_localization',
+        output='screen',
+        parameters=[{'use_sim_time': False},
+                    {'autostart': True},
+                    {'node_names': ['map_server']}]
+    ))
+    actions.append(Node(
         package='nav2_map_server',
         executable='map_server',
         name='map_server',
@@ -97,57 +106,53 @@ def generate_launch_description():
                     {'frame_id': 'map'},
                     {'output': 'screen'},
                     {'use_sim_time': False}]
-    )
-    nav_lifecycle_node = Node(
-        package='nav2_lifecycle_manager',
-        executable='lifecycle_manager',
-        name='lifecycle_manager_localization',
-        output='screen',
-        parameters=[{'use_sim_time': False},
-                    {'autostart': True},
-                    {'node_names': ['map_server']}]
-    )
-    ego_robot_publisher = Node(
+    ))
+    actions.append(Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
         name='ego_robot_state_publisher',
-        parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'ego_racecar.xacro')])}],
+        parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'ego_racecar.xacro')])}],
         remappings=[('/robot_description', 'ego_robot_description')]
-    )
-    opp_robot_publisher = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        name='opp_robot_state_publisher',
-        parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar.xacro')])}],
-        remappings=[('/robot_description', 'opp_robot_description')]
-    )
-
-    opp2_robot_publisher = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        name='opp2_robot_state_publisher',
-        parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar2.xacro')])}],
-        remappings=[('/robot_description', 'opp2_robot_description')]
-    )
-    opp3_robot_publisher = Node(
-        package='robot_state_publisher',
-        executable='robot_state_publisher',
-        name='opp3_robot_state_publisher',
-        parameters=[{'robot_description': Command(['xacro ', os.path.join(get_package_share_directory('f1tenth_gym_ros'), 'launch', 'opp_racecar3.xacro')])}],
-        remappings=[('/robot_description', 'opp3_robot_description')]
-    )
-
-    # finalize
-    ld.add_action(rviz_node)
-    ld.add_action(bridge_node)
-    ld.add_action(nav_lifecycle_node)
-    ld.add_action(map_server_node)
-    ld.add_action(ego_robot_publisher)
+    ))
     if has_opp:
-        ld.add_action(opp_robot_publisher)
+        actions.append(Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            name='opp_robot_state_publisher',
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar.xacro')])}],
+            remappings=[('/robot_description', 'opp_robot_description')]
+        ))
     if num_agent >= 3:
-        ld.add_action(opp2_robot_publisher)
+        actions.append(Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            name='opp2_robot_state_publisher',
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar2.xacro')])}],
+            remappings=[('/robot_description', 'opp2_robot_description')]
+        ))
     if num_agent >= 4:
-        ld.add_action(opp3_robot_publisher)
+        actions.append(Node(
+            package='robot_state_publisher',
+            executable='robot_state_publisher',
+            name='opp3_robot_state_publisher',
+            parameters=[{'robot_description': Command(['xacro ', os.path.join(share_dir, 'launch', 'opp_racecar3.xacro')])}],
+            remappings=[('/robot_description', 'opp3_robot_description')]
+        ))
 
-    return ld
+    return actions
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'num_agent',
+            default_value='1',
+            description='Number of vehicles (default 1 for 2-terminal workflow; pass 4 for multi-agent)'
+        ),
+        DeclareLaunchArgument(
+            'gui',
+            default_value='true',
+            description='Launch RViz2 (true/false)'
+        ),
+        OpaqueFunction(function=_launch_setup),
+    ])

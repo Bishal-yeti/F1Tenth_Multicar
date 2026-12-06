@@ -536,7 +536,7 @@ python3 -m pip install --upgrade "pip<24.1" "setuptools==58.2.0" "wheel<0.40.0"
 python3 -m pip install \
   "gym==0.19.0" "numpy==1.22.0" "scipy>=1.7.3,<1.12.0" "numba>=0.55.2" \
   "Pillow>=9.0.1" "PyYAML>=5.3.1" "pyglet<1.5" "pyopengl" \
-  "transforms3d>=0.4.1" "shapely>=1.8.5" "matplotlib>=3.5.0"
+  "transforms3d>=0.4.1" "shapely>=1.8.5" "matplotlib>=3.5.0,<3.9.0"
 git clone https://github.com/f1tenth/f1tenth_gym.git ~/f1tenth_gym
 (cd ~/f1tenth_gym && python3 -m pip install -e . --no-build-isolation --no-deps)
 

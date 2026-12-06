@@ -152,7 +152,7 @@ python3 -m pip install \
   "pyopengl" \
   "transforms3d>=0.4.1" \
   "shapely>=1.8.5" \
-  "matplotlib>=3.5.0"
+  "matplotlib>=3.5.0,<3.9.0"
 
 git clone https://github.com/f1tenth/f1tenth_gym.git ~/f1tenth_gym
 cd ~/f1tenth_gym
