@@ -9,16 +9,26 @@ Final-Project launch file: Static-Obstacle, Solo lidar_race_node Comparison, and
 - `static`       : Main (ego) car alone with `main_overtake_node` on Sakhir_map_edited_01.
 - `static_lidar` : Main (ego) car alone with `lidar_race_node` on Sakhir_map_edited_01 (solo comparison).
 - `dynamic`      : Main car (`main_overtake_node`) + 3 real URDF opponents (`lidar_race_node`) @ 5 m spacing.
+
+When `gui:=true`, RViz2 and the dedicated Multi-Car Live Telemetry & Lap Monitor window (`race_monitor_node`)
+open together while background/controller logs are kept out of the terminal.
 """
+import logging
 import math
 import os
+import sys
 import yaml
+import launch.logging
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction, TimerAction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, TimerAction
 from launch.substitutions import Command, LaunchConfiguration
 from launch.conditions import IfCondition
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
+
+# Keep ros2 launch terminal clean (only critical launch errors reach screen)
+launch.logging.launch_config.level = logging.ERROR
+QUIET_OUT = {'stdout': 'log', 'stderr': 'log'}
 
 # Original Sakhir spawn (30.78, -22.72, -2.635) +0.65m clear lane; 3 opp robots 5m, 10m, 15m ahead
 EGO = (31.0954, -23.2884, -2.635)
@@ -39,7 +49,8 @@ def _setup(context, *args, **kwargs):
 
     cfg = yaml.safe_load(open(os.path.join(share, 'config', 'sim.yaml')))['bridge']['ros__parameters']
     n_opp = 3 if mode == 'dynamic' else 0
-    cfg['num_agent'] = 1 + n_opp
+    num_cars = 1 + n_opp
+    cfg['num_agent'] = num_cars
     cfg['map_path'] = os.path.join(share, 'maps', map_name)
     cfg['sx'], cfg['sy'], cfg['stheta'] = EGO
     for k in range(1, n_opp + 1):
@@ -52,20 +63,50 @@ def _setup(context, *args, **kwargs):
     rviz_cfg = rviz_src if os.path.exists(rviz_src) else os.path.join(share, 'launch', 'gym_bridge.rviz')
     wsl_env = {'LIBGL_ALWAYS_SOFTWARE': '1', 'GALLIUM_DRIVER': 'llvmpipe'} if os.path.exists('/mnt/wslg') else {}
 
+    os.makedirs('data/final_project', exist_ok=True)
+    if mode == 'static_lidar':
+        csv = 'data/final_project/ros_solo_lidar_race_laps.csv'
+        gains_csv = 'data/final_project/ros_solo_lidar_race_gains.csv'
+    elif mode == 'static':
+        csv = 'data/final_project/ros_challenge1_static_laps.csv'
+        gains_csv = 'data/final_project/ros_challenge1_gains.csv'
+    else:
+        csv = 'data/final_project/ros_challenge2_dynamic_laps.csv'
+        gains_csv = 'data/final_project/ros_challenge2_gains.csv'
+
+    if gui_enabled:
+        sys.stdout.write(
+            f"[F1Tenth_Multicar] Running mode={mode} | map={map_name} | cars={num_cars}\n"
+            "[F1Tenth_Multicar] Live telemetry & all-car lap table open in the Race Monitor window. Press Ctrl+C to stop.\n"
+        )
+    else:
+        sys.stdout.write(
+            f"[F1Tenth_Multicar] Running headless mode={mode} | map={map_name} | cars={num_cars} | csv={csv}\n"
+        )
+    sys.stdout.flush()
+
     actions = [
-        LogInfo(msg=f'[F1Tenth_Multicar] Launching mode={mode} | map={map_name} | cars={1 + n_opp} | gui={gui_enabled}'),
         Node(package='rviz2', executable='rviz2', name='rviz', arguments=['-d', rviz_cfg],
-             output='log', additional_env=wsl_env, condition=IfCondition(LaunchConfiguration('gui'))),
+             output=QUIET_OUT, additional_env=wsl_env, condition=IfCondition(LaunchConfiguration('gui'))),
+        Node(package='controllers', executable='race_monitor_node', name='race_monitor_node',
+             output=QUIET_OUT, condition=IfCondition(LaunchConfiguration('gui')),
+             parameters=[{
+                 'mode': mode,
+                 'map_name': map_name,
+                 'num_cars': num_cars,
+                 'target_laps': 10,
+                 'csv_log_path': 'data/final_project/ros_multicar_all_cars_laps.csv',
+             }]),
         Node(package='f1tenth_gym_ros', executable='gym_bridge', name='bridge',
-             parameters=[cfg], output='log'),
+             parameters=[cfg], output=QUIET_OUT),
         Node(package='nav2_map_server', executable='map_server', name='map_server',
-             arguments=['--ros-args', '--log-level', 'warn'], output='log',
+             arguments=['--ros-args', '--log-level', 'warn'], output=QUIET_OUT,
              parameters=[{'yaml_filename': cfg['map_path'] + '.yaml', 'topic': 'map', 'frame_id': 'map'}]),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager', name='lifecycle_manager_localization',
-             arguments=['--ros-args', '--log-level', 'warn'], output='log',
+             arguments=['--ros-args', '--log-level', 'warn'], output=QUIET_OUT,
              parameters=[{'autostart': True, 'node_names': ['map_server']}]),
         Node(package='robot_state_publisher', executable='robot_state_publisher', name='ego_robot_state_publisher',
-             arguments=['--ros-args', '--log-level', 'warn'], output='log',
+             arguments=['--ros-args', '--log-level', 'warn'], output=QUIET_OUT,
              parameters=[{'robot_description': Command(['xacro ', os.path.join(share, 'launch', 'ego_racecar.xacro')])}],
              remappings=[('/robot_description', 'ego_robot_description')]),
     ]
@@ -78,30 +119,27 @@ def _setup(context, *args, **kwargs):
         node_name, xacro_name, desc_topic = opp_specs[k]
         actions.append(Node(
             package='robot_state_publisher', executable='robot_state_publisher', name=node_name,
-            arguments=['--ros-args', '--log-level', 'warn'], output='log',
+            arguments=['--ros-args', '--log-level', 'warn'], output=QUIET_OUT,
             parameters=[{'robot_description': Command(['xacro ', os.path.join(share, 'launch', xacro_name)])}],
             remappings=[('/robot_description', desc_topic)]))
 
-    os.makedirs('data/final_project', exist_ok=True)
     if mode == 'static_lidar':
-        csv = 'data/final_project/ros_solo_lidar_race_laps.csv'
-        gains_csv = 'data/final_project/ros_solo_lidar_race_gains.csv'
         controllers = [Node(
             package='controllers',
             executable='lidar_race_node',
             name='lidar_race_node',
-            output='screen',
+            output=QUIET_OUT,
             parameters=[{
                 'adaptive_pace': True,
                 'side_guard': False,
-                'quiet': False,
+                'quiet': True,
                 'target_laps': 10,
                 'stop_after_target_laps': True,
                 'scan_topic': '/scan',
                 'odom_topic': '/ego_racecar/odom',
                 'drive_topic': '/drive',
                 'robot_frame': 'ego_racecar/base_link',
-                'enable_gui': gui_enabled,
+                'enable_gui': False,
                 'enable_hud': True,
                 'enable_csv': True,
                 'csv_log_path': csv,
@@ -109,17 +147,18 @@ def _setup(context, *args, **kwargs):
             }],
         )]
     else:
-        csv = ('data/final_project/ros_challenge1_static_laps.csv' if mode == 'static'
-               else 'data/final_project/ros_challenge2_dynamic_laps.csv')
-        gains_csv = ('data/final_project/ros_challenge1_gains.csv' if mode == 'static'
-                     else 'data/final_project/ros_challenge2_gains.csv')
-
         controllers = [Node(
             package='controllers',
             executable='main_overtake_node',
             name='main_overtake_node',
-            output='screen',
-            parameters=[{'csv_log_path': csv, 'gains_csv_path': gains_csv, 'target_laps': 10}],
+            output=QUIET_OUT,
+            parameters=[{
+                'csv_log_path': csv,
+                'gains_csv_path': gains_csv,
+                'target_laps': 10,
+                'enable_gui': False,
+                'quiet': True,
+            }],
         )]
     for k in range(1, n_opp + 1):
         sfx = '' if k == 1 else str(k)
@@ -128,7 +167,7 @@ def _setup(context, *args, **kwargs):
             package='controllers',
             executable='lidar_race_node',
             name=f'opp_lidar_{k}',
-            output='log',
+            output=QUIET_OUT,
             parameters=[{
                 'adaptive_pace': False,
                 'side_guard': True,
@@ -169,7 +208,7 @@ def _setup(context, *args, **kwargs):
                 '/lap_hud_markers', '/ftg_hud_marker',
                 '/ftg_trajectory_marker', '/race_telemetry',
             ])
-        actions.append(ExecuteProcess(cmd=bag_cmd, output='log'))
+        actions.append(ExecuteProcess(cmd=bag_cmd, output=QUIET_OUT))
     return actions
 
 

@@ -131,6 +131,8 @@ ros2 bag play rosbags/final_project/f1tenth_run_02 --rate 0.5
 ros2 topic echo /race_telemetry
 ```
 
+> Each GUI launch opens RViz2 plus the fixed **Multi-Car Live Telemetry & Lap Monitor** window (`race_monitor_node.py`) showing live speeds and lap-wise records for all active cars (`Save CSV` writes `data/final_project/ros_multicar_all_cars_laps.csv`) while keeping the terminal clean.
+
 > See [`docs/FINAL_PROJECT.md`](docs/FINAL_PROJECT.md) for headless RK4 verification (`scripts/competition_sim.py`), MP4 video rendering (`scripts/render_video.py`), and complete lap-by-lap tables.
 
 ---
@@ -158,6 +160,6 @@ F1Tenth_Multicar/
 │   ├── final_project_challenge1_static.mp4  # Challenge 1 10-lap evidence video (3.6M)
 │   └── final_project_challenge2_dynamic.mp4 # Challenge 2 4-car 10-lap evidence video (4.7M)
 └── src/
-    ├── controllers/controllers/             # main_overtake_{core,node}.py, lidar_race_{core,node}.py, ftg_core.py, telemetry_gui.py
+    ├── controllers/controllers/             # main_overtake_{core,node}.py, lidar_race_{core,node}.py, race_monitor_node.py, ftg_core.py
     └── f1tenth_gym_ros/                     # gym_bridge.py, challenge_launch.py, URDF xacros, gym_bridge.rviz, Sakhir_map_edited_01
 ```

@@ -37,6 +37,8 @@ class MainOvertakeNode(Node):
 
         self.declare_parameter('target_laps', 10)
         self.declare_parameter('stop_after_target_laps', True)
+        self.declare_parameter('enable_gui', True)
+        self.declare_parameter('quiet', False)
         self.declare_parameter('csv_log_path', 'data/final_project/ros_main_overtake_laps.csv')
         self.declare_parameter('gains_csv_path', 'data/final_project/ros_main_overtake_gains.csv')
 
@@ -53,6 +55,8 @@ class MainOvertakeNode(Node):
         self.core = MainOvertakeCore(**core_params)
         self.target_laps = int(self.get_parameter('target_laps').value)
         self.stop_after_target_laps = bool(self.get_parameter('stop_after_target_laps').value)
+        self.enable_gui = bool(self.get_parameter('enable_gui').value)
+        self.quiet = bool(self.get_parameter('quiet').value)
         self.csv_log_path = str(self.get_parameter('csv_log_path').value)
         self.gains_csv_path = str(self.get_parameter('gains_csv_path').value)
 
@@ -92,9 +96,12 @@ class MainOvertakeNode(Node):
         self.path_msg = Path()
         self.path_msg.header.frame_id = 'map'
 
-        self.gui = RaceTelemetryGUI(
-            title='F1Tenth Sakhir GP — Main Overtake Controller',
-            target_laps=self.target_laps,
+        self.gui = (
+            RaceTelemetryGUI(
+                title='F1Tenth Sakhir GP — Main Overtake Controller',
+                target_laps=self.target_laps,
+            )
+            if self.enable_gui else None
         )
 
         self.drive_pub = self.create_publisher(AckermannDriveStamped, '/drive', 10)
@@ -112,16 +119,17 @@ class MainOvertakeNode(Node):
         self.scan_sub = self.create_subscription(LaserScan, '/scan', self.lidar_callback, 1)
 
         self.received_first_scan = False
-        self.connection_check_timer = self.create_timer(15.0, self._check_simulator_connection)
-        self.get_logger().info(
-            f"[MAIN OVERTAKE] Ready | speed={self.core.p['max_speed']:.1f}/{self.core.p['min_speed']:.1f} m/s, "
-            f"bubble={self.core.p['bubble_radius']:.2f}m, guard={self.core.side_guard_dist:.2f}m, target={self.target_laps} laps"
-        )
+        self.connection_check_timer = None if self.quiet else self.create_timer(15.0, self._check_simulator_connection)
+        if not self.quiet:
+            self.get_logger().info(
+                f"[MAIN OVERTAKE] Ready | speed={self.core.p['max_speed']:.1f}/{self.core.p['min_speed']:.1f} m/s, "
+                f"bubble={self.core.p['bubble_radius']:.2f}m, guard={self.core.side_guard_dist:.2f}m, target={self.target_laps} laps"
+            )
 
     def _check_simulator_connection(self):
         if not self.received_first_scan:
             self.get_logger().warn('Waiting for /scan from simulator...')
-        else:
+        elif self.connection_check_timer is not None:
             self.connection_check_timer.cancel()
 
     def _sim_time(self, stamp):
@@ -150,9 +158,10 @@ class MainOvertakeNode(Node):
             self.race_start_time = t_sim
             self.lap_start_time = t_sim
             self.prev_pose = (x, y)
-            self.get_logger().info(
-                f'[START] Armed at x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg'
-            )
+            if not self.quiet:
+                self.get_logger().info(
+                    f'[START] Armed at x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg'
+                )
             return
 
         if self.prev_pose is not None:
@@ -243,22 +252,24 @@ class MainOvertakeNode(Node):
         total_time = t_sim - self.race_start_time
         cum_saved = float(np.sum([max(0.0, g) for g in self.lap_gains_vs_lap1]))
 
-        self.get_logger().info(
-            f"[LAP {self.current_lap:2d}/{self.target_laps:2d}] Time: {lap_time:6.3f}s | Best: {self.best_lap_time:6.3f}s | "
-            f"Avg: {avg_lap:6.3f}s | Dist: {self.distance_traveled_this_lap:5.1f}m | "
-            f"Peak: {self.peak_velocity_this_lap:5.2f}m/s | Clear: {self.min_wall_clearance_this_lap:5.3f}m | Col: {self.total_collisions}"
-        )
+        if not self.quiet:
+            self.get_logger().info(
+                f"[LAP {self.current_lap:2d}/{self.target_laps:2d}] Time: {lap_time:6.3f}s | Best: {self.best_lap_time:6.3f}s | "
+                f"Avg: {avg_lap:6.3f}s | Dist: {self.distance_traveled_this_lap:5.1f}m | "
+                f"Peak: {self.peak_velocity_this_lap:5.2f}m/s | Clear: {self.min_wall_clearance_this_lap:5.3f}m | Col: {self.total_collisions}"
+            )
 
-        self.gui.add_completed_lap(
-            lap_num=self.current_lap,
-            trim='OVT',
-            lap_time=lap_time,
-            gain_vs_lap1=gain_vs_lap1,
-            gain_vs_prev=gain_vs_prev,
-            lap_dist=self.distance_traveled_this_lap,
-            peak_speed=self.peak_velocity_this_lap,
-            min_clear=self.min_wall_clearance_this_lap,
-        )
+        if self.gui is not None:
+            self.gui.add_completed_lap(
+                lap_num=self.current_lap,
+                trim='OVT',
+                lap_time=lap_time,
+                gain_vs_lap1=gain_vs_lap1,
+                gain_vs_prev=gain_vs_prev,
+                lap_dist=self.distance_traveled_this_lap,
+                peak_speed=self.peak_velocity_this_lap,
+                min_clear=self.min_wall_clearance_this_lap,
+            )
         self._append_lap_to_csv(lap_time, gain_vs_lap1, gain_vs_prev, cum_saved, avg_lap, total_time)
 
     def _append_lap_to_csv(self, lap_time, gain_vs_lap1, gain_vs_prev, cum_saved, avg_lap, total_time):
@@ -309,7 +320,7 @@ class MainOvertakeNode(Node):
         best_lap_str = f'{self.best_lap_time:.2f}s' if self.lap_times else '--.--s'
         last_gain_str = f'{self.lap_gains_vs_lap1[-1]:+.2f}s' if self.lap_gains_vs_lap1 else '+0.00s'
 
-        if (t_sim - self.last_console_print_sim_time) >= 10.0:
+        if (not self.quiet) and (t_sim - self.last_console_print_sim_time) >= 10.0:
             self.last_console_print_sim_time = t_sim
             self.get_logger().info(
                 f'[LIVE] Lap {self.current_lap + 1:2d}/{self.target_laps:2d} | Elapsed: {elapsed:5.1f}s | '
@@ -333,17 +344,18 @@ class MainOvertakeNode(Node):
         total_time = float(np.sum(self.lap_times)) if self.lap_times else 0.0
         best_lap_str = f'{self.best_lap_time:.3f} s' if self.lap_times else 'N/A'
         title = 'COMPETITION COMPLETE: 10 CONSECUTIVE LAPS' if not reason else f'SESSION CONCLUDED: {reason}'
-        rows = '\n'.join(
-            f'  Lap {i + 1:2d}: {lt:6.3f} s (peak {self.lap_max_speeds[i]:.2f} m/s, min_clear {self.lap_min_clearances[i]:.3f} m)'
-            for i, lt in enumerate(self.lap_times)
-        )
-        self.get_logger().info(
-            f'\n==================== {title} ====================\n'
-            f'{rows}\n'
-            f'Best: {best_lap_str} | Avg: {avg_lap:.3f} s | Total: {total_time:.3f} s | Collisions: {self.total_collisions}\n'
-            f'CSV: {os.path.abspath(self.csv_log_path)}\n'
-            f'====================================================================='
-        )
+        if not self.quiet:
+            rows = '\n'.join(
+                f'  Lap {i + 1:2d}: {lt:6.3f} s (peak {self.lap_max_speeds[i]:.2f} m/s, min_clear {self.lap_min_clearances[i]:.3f} m)'
+                for i, lt in enumerate(self.lap_times)
+            )
+            self.get_logger().info(
+                f'\n==================== {title} ====================\n'
+                f'{rows}\n'
+                f'Best: {best_lap_str} | Avg: {avg_lap:.3f} s | Total: {total_time:.3f} s | Collisions: {self.total_collisions}\n'
+                f'CSV: {os.path.abspath(self.csv_log_path)}\n'
+                f'====================================================================='
+            )
         if reason is not None:
             stop_cmd.drive.steering_angle = 0.0
             for _ in range(15):
@@ -366,13 +378,15 @@ class MainOvertakeNode(Node):
                 stop_msg.drive.speed = 0.0
                 for _ in range(15):
                     self.drive_pub.publish(stop_msg)
-                self.get_logger().info('Main car halted at 0.00 m/s. Exiting main_overtake_node.')
+                if not self.quiet:
+                    self.get_logger().info('Main car halted at 0.00 m/s. Exiting main_overtake_node.')
                 sys.exit(0)
             return
 
         if not self.received_first_scan:
             self.received_first_scan = True
-            self.get_logger().info('Connected to simulator! Pure-LiDAR overtaking controller active.')
+            if not self.quiet:
+                self.get_logger().info('Connected to simulator! Pure-LiDAR overtaking controller active.')
 
         valid_ranges = [r for r in scan_msg.ranges if 0.05 < r < 30.0]
         min_range = float(np.min(valid_ranges)) if valid_ranges else 30.0
@@ -417,21 +431,22 @@ class MainOvertakeNode(Node):
         status_str = 'COOLDOWN STOP' if (self.race_finished and self.current_vel > 0.05) else (
             'FINISHED (10/10)' if self.race_finished else 'RACING'
         )
-        self.gui.update_live(
-            status=status_str,
-            trim='OVT',
-            current_lap=self.current_lap,
-            current_lap_time=elapsed,
-            best_lap_time=self.best_lap_time if self.lap_times else None,
-            cum_saved=cum_saved,
-            speed_mps=self.current_vel,
-            peak_speed_mps=self.peak_velocity_this_lap,
-            steer_rad=self.prev_steer,
-            lap_dist_m=self.distance_traveled_this_lap,
-            total_dist_m=self.total_distance,
-            min_clearance_m=self.min_wall_clearance_this_lap,
-            collisions=self.total_collisions,
-        )
+        if self.gui is not None:
+            self.gui.update_live(
+                status=status_str,
+                trim='OVT',
+                current_lap=self.current_lap,
+                current_lap_time=elapsed,
+                best_lap_time=self.best_lap_time if self.lap_times else None,
+                cum_saved=cum_saved,
+                speed_mps=self.current_vel,
+                peak_speed_mps=self.peak_velocity_this_lap,
+                steer_rad=self.prev_steer,
+                lap_dist_m=self.distance_traveled_this_lap,
+                total_dist_m=self.total_distance,
+                min_clearance_m=self.min_wall_clearance_this_lap,
+                collisions=self.total_collisions,
+            )
 
         if self.race_finished:
             return
