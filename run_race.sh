@@ -13,9 +13,9 @@
 #   ./run_race.sh lidar      (Terminal 2: Run Stable 10-Stage Adaptive AI)
 #   ./run_race.sh qualifier  (Terminal 2: Run Fast-Start Qualifier Mode)
 #   ./run_race.sh gap        (Terminal 2: Run Version 1 Endurance AI)
-#   ./run_race.sh bench      (Headless 10-Lap Physics Benchmark - No RViz)
+#   ./run_race.sh bench      (Headless 10-Lap 4-Car Physics Benchmark - No RViz)
 #   ./run_race.sh map        (Interactive 13-Track Circuit Switcher)
-#   ./run_race.sh guide      (View Step-by-Step Run, Reflect & Improve Guide)
+#   ./run_race.sh guide      (View Final Project Technical Report & Reference)
 # ==============================================================================
 set -e
 
@@ -146,8 +146,8 @@ if [ -z "$ACTION" ]; then
   echo "  [7] qualifier - Terminal 2: Run Fast-Start Qualifier AI Mode (Q-T6 -> Q-T8)"
   echo "  [8] gap       - Terminal 2: Run Version 1 Endurance AI Controller"
   echo "  [9] map       - Switch Circuit Track (Choose from 13 bundled circuits)"
-  echo " [10] bench     - Run Headless 10-Lap Physics Benchmark (Fast, No GUI)"
-  echo " [11] guide     - Display 'Run, Reflect & Improve' Guide & Tuning Cheatsheet"
+  echo " [10] bench     - Run Headless 10-Lap 4-Car Dynamic Physics Benchmark (No GUI)"
+  echo " [11] guide     - Display Final Project Technical Report & Oral Defense Reference"
   echo "=============================================================================="
   read -r -p "Choose an option [1-11] (Default is 1: 4-Car Dynamic Challenge): " choice
   case "$choice" in
@@ -235,7 +235,7 @@ case "$ACTION" in
     ;;
 
   bench)
-    exec python3 "$REPO_DIR/scripts/benchmark_sakhir_lidar.py"
+    exec python3 "$REPO_DIR/scripts/competition_sim.py" --mode dynamic --laps 10 --num-opp 3
     ;;
 
   map)
@@ -243,14 +243,14 @@ case "$ACTION" in
     ;;
 
   guide)
-    if [ -f "$REPO_DIR/docs/GUIDE_RUN_REFLECT_IMPROVE.md" ]; then
+    if [ -f "$REPO_DIR/docs/FINAL_PROJECT.md" ]; then
       if command -v less >/dev/null 2>&1; then
-        less "$REPO_DIR/docs/GUIDE_RUN_REFLECT_IMPROVE.md"
+        less "$REPO_DIR/docs/FINAL_PROJECT.md"
       else
-        cat "$REPO_DIR/docs/GUIDE_RUN_REFLECT_IMPROVE.md"
+        cat "$REPO_DIR/docs/FINAL_PROJECT.md"
       fi
     else
-      echo "Guide file: $REPO_DIR/docs/GUIDE_RUN_REFLECT_IMPROVE.md"
+      echo "Guide file: $REPO_DIR/docs/FINAL_PROJECT.md"
     fi
     ;;
 
