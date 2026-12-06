@@ -248,6 +248,7 @@ class RaceMonitorNode(Node):
 
         self.trackers = {}
         self.car_order = []
+        self._scan_counts = {}
         for idx in range(self.num_cars):
             spec = dict(CAR_SPECS[idx])
             ctrl = (
@@ -264,6 +265,7 @@ class RaceMonitorNode(Node):
             )
             self.trackers[spec['key']] = tracker
             self.car_order.append(spec['key'])
+            self._scan_counts[spec['key']] = 0
 
             self.create_subscription(
                 Odometry,
@@ -275,10 +277,13 @@ class RaceMonitorNode(Node):
                 LaserScan,
                 spec['scan_topic'],
                 lambda msg, k=spec['key']: self._on_scan(msg, k),
-                10,
+                1,
             )
 
     def _on_scan(self, msg: LaserScan, key: str) -> None:
+        self._scan_counts[key] += 1
+        if (self._scan_counts[key] % 10) != 1:
+            return
         with self._lock:
             self.trackers[key].update_scan(msg.ranges)
 

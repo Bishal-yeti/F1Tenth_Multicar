@@ -81,6 +81,7 @@ class GymBridge(Node):
         self.t0_ns = None
         self._idle_ticks = 0
         self._start_wait_ticks = 0
+        self._ready_settle_ticks = 0
         self.max_wait_ticks = 60 if n > 1 else 5
         self.ego_pose = self.pose[0]  # alias kept for compatibility
 
@@ -153,25 +154,32 @@ class GymBridge(Node):
                 self._update_sim_state()
                 self.timer_callback()
                 return
-            # Wait until all N controllers subscribe to both odom and scan before sending the initial scan
-            # so every controller starts on the exact same tick 0 with zero warmup skew.
+            # Wait until all N controllers are both publishing drive and subscribed to odom+scan,
+            # plus a 200 ms DDS endpoint-matching settle delay, so every controller starts on tick 0.
             all_ready = (
+                all(self.count_publishers(t) > 0 for t in self.drive_topics) and
                 all(p.get_subscription_count() > 0 for p in self.scan_pubs) and
                 all(p.get_subscription_count() > 0 for p in self.odom_pubs)
             )
             if all_ready:
-                if self._start_wait_ticks % 200 == 0:
+                self._ready_settle_ticks += 1
+                if self._ready_settle_ticks >= 40:
+                    if self._start_wait_ticks % 200 == 0:
+                        self._update_sim_state()
+                        self.timer_callback()
+                    self._start_wait_ticks += 1
+            else:
+                self._ready_settle_ticks = 0
+                if self._idle_ticks % 10 == 0:
+                    # Keep TF alive for RViz2 while waiting for controllers to connect
+                    ts = self.get_clock().now().to_msg()
                     self._update_sim_state()
-                    self.timer_callback()
-                self._start_wait_ticks += 1
-            elif self._idle_ticks % 10 == 0:
-                # Keep TF alive for RViz2 while waiting for controllers to connect
-                ts = self.get_clock().now().to_msg()
-                self._update_sim_state()
-                for i in range(self.n):
-                    self._publish_agent_tf(i, ts)
+                    for i in range(self.n):
+                        self._publish_agent_tf(i, ts)
             return
-        if all(self.got_cmd) or self.wait_ticks >= self.max_wait_ticks:
+        all_alive = all(self.count_publishers(t) > 0 for t in self.drive_topics)
+        effective_max_wait = 1000 if (self.n > 1 and all_alive) else self.max_wait_ticks
+        if all(self.got_cmd) or self.wait_ticks >= effective_max_wait:
             if self.t0_ns is None:
                 self.t0_ns = self.get_clock().now().nanoseconds
             act = np.array([[self.steer[i], self.req_speed[i]] for i in range(self.n)])

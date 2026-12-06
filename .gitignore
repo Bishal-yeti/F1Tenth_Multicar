@@ -60,6 +60,9 @@ CATKIN_IGNORE
 # Ignore decompressed runtime .db3 scratch files inside tracked zstd rosbags
 rosbags/final_project/**/*.db3
 
+# Runtime multi-car live monitor CSV export
+data/final_project/ros_multicar_all_cars_laps.csv
+
 # Unrelated local map files from external workspaces
 src/f1tenth_gym_ros/maps/Track3_F1Tenth.*
 
