@@ -112,11 +112,28 @@ def _setup(context, *args, **kwargs):
     actions.append(TimerAction(period=2.0, actions=controllers))
 
     if record:
-        actions.append(ExecuteProcess(
-            cmd=['nice', '-n', '15', 'ros2', 'bag', 'record', '-a', '-o', bag_name,
-                 '--compression-mode', 'file', '--compression-format', 'zstd',
-                 '--max-bag-size', '45000000'],
-            output='screen'))
+        bag_cmd = [
+            'nice', '-n', '15', 'ros2', 'bag', 'record',
+            '-o', bag_name,
+            '--compression-mode', 'file', '--compression-format', 'zstd',
+            '--max-bag-size', '40000000',
+        ]
+        if mode == 'static':
+            bag_cmd.append('-a')
+        else:
+            bag_cmd.extend([
+                '/scan', '/drive',
+                '/opp_drive', '/opp_drive2', '/opp_drive3',
+                '/ego_racecar/odom', '/opp_racecar/odom',
+                '/opp_racecar2/odom', '/opp_racecar3/odom',
+                '/tf', '/tf_static', '/map',
+                '/ego_robot_description', '/opp_robot_description',
+                '/opp2_robot_description', '/opp3_robot_description',
+                '/lap_count', '/lap_time', '/best_lap_time',
+                '/lap_hud_markers', '/ftg_hud_marker',
+                '/ftg_trajectory_marker', '/race_telemetry',
+            ])
+        actions.append(ExecuteProcess(cmd=bag_cmd, output='screen'))
     return actions
 
 

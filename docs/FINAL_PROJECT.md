@@ -108,58 +108,58 @@ python3 scripts/render_video.py data/final_project/dynamic.pkl videos/final_proj
 
 ---
 
-## 4. Verified Results (`2026-11-30`, Exact User-Edited Sakhir Map)
+## 4. Verified Results (Exact User-Edited Sakhir Map)
 
 ### Summary Across Both Challenges
 
 | Challenge | Environment | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Artifacts |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](../data/final_project/challenge1_static_laps.csv), [`static.pkl`](../data/final_project/static.pkl) |
-| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.369 s`** *(Lap 1)* | `65.100 s` | `650.999 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](../data/final_project/ros_challenge1_static_laps.csv), `f1tenth_run_01` *(local)* |
-| **2. Dynamic (4 Robots @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `3× RealLidarRaceCore`) | `10 / 10` | **`0` (all 4 robots)** | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](../data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](../data/final_project/dynamic.pkl) |
-| **2. Dynamic (4 Robots @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 robots)** | **`65.080 s`** *(Lap 6)* | `69.015 s` | `690.154 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](../data/final_project/ros_challenge2_dynamic_laps.csv), `f1tenth_run_02` *(local)* |
+| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.320 s`** *(Lap 1)* | `65.095 s` | `650.950 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](../data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](../rosbags/final_project/f1tenth_run_01/) |
+| **2. Dynamic (4 Robots @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `3× RealLidarRaceCore`) | `10 / 10` | **`0` (all 4 robots)** | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](../data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](../data/final_project/dynamic.pkl), **`9` overtakes** |
+| **2. Dynamic (4 Robots @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 robots)** | **`65.080 s`** *(Lap 6)* | `69.026 s` | `690.260 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](../data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](../rosbags/final_project/f1tenth_run_02/) |
 
 ### Challenge 1 — Live ROS 2 Lap-by-Lap Records (`ros_challenge1_static_laps.csv`)
 
 | Lap | Lap Time (`s`) | Distance (`m`) | Peak Speed (`m/s`) | Min Clearance (`m`) | Elapsed (`s`) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1 ★** | **`64.369`** | `431.04` | `11.00` | `0.291` | `64.369` |
-| 2 | `65.180` | `437.00` | `11.00` | `0.251` | `129.549` |
-| 3 | `65.310` | `437.09` | `11.00` | `0.296` | `194.859` |
-| 4 | `65.330` | `437.04` | `11.00` | `0.301` | `260.189` |
-| 5 | `65.110` | `436.96` | `11.00` | `0.266` | `325.299` |
-| 6 | `65.160` | `437.02` | `11.00` | `0.289` | `390.459` |
-| 7 | `65.110` | `437.00` | `11.00` | `0.266` | `455.569` |
-| 8 | `65.210` | `437.06` | `10.99` | `0.285` | `520.779` |
-| 9 | `65.030` | `437.00` | `11.00` | `0.284` | `585.809` |
-| 10 | `65.190` | `437.11` | `11.00` | `0.289` | `650.999` |
+| **1 ★** | **`64.320`** | `431.04` | `11.00` | `0.291` | `64.320` |
+| 2 | `65.180` | `437.00` | `11.00` | `0.251` | `129.500` |
+| 3 | `65.310` | `437.09` | `11.00` | `0.296` | `194.810` |
+| 4 | `65.330` | `437.04` | `11.00` | `0.301` | `260.140` |
+| 5 | `65.110` | `436.96` | `11.00` | `0.266` | `325.250` |
+| 6 | `65.160` | `437.02` | `11.00` | `0.289` | `390.410` |
+| 7 | `65.110` | `437.00` | `11.00` | `0.266` | `455.520` |
+| 8 | `65.210` | `437.06` | `10.99` | `0.285` | `520.730` |
+| 9 | `65.030` | `437.00` | `11.00` | `0.284` | `585.760` |
+| 10 | `65.190` | `437.11` | `11.00` | `0.289` | `650.950` |
 
 ### Challenge 2 — Live ROS 2 Lap-by-Lap Records (`ros_challenge2_dynamic_laps.csv`) & Verified Overtakes
 
 In the 10-lap headless 4-car verification (`competition_sim.py --mode dynamic --num-opp 3`), unwrapped centerline arc-length tracking confirmed **9 clean overtakes with 0 collisions across all 4 robots** (`end_laps = [10.0, 6.99, 6.99, 7.0]`):
 - **First overtakes (Lap 1)**: Robot 1 at **`10.71 s`**, Robot 2 at **`32.61 s`**, Robot 3 at **`73.11 s`**
 - **Total clean passes across 10 laps**: `3` passes on Robot 1 (`10.71 s, 275.9 s, 480.6 s`), `3` passes on Robot 2 (`32.61 s, 285.1 s, 495.9 s`), `3` passes on Robot 3 (`73.11 s, 296.0 s, 502.3 s`).
-- In **live ROS 2** (`f1tenth_run_02`), all 4 nodes ran in lockstep (`69,113` messages on `/scan`, `/opp_scan{,2,3}`, `/drive`, `/opp_drive{,2,3}`) for the full `690.154 s` simulation with **0 collisions and 0 emergency halts**: all three opponents (`opp_lidar_1` best `98.18 s`, `opp_lidar_2` best `98.21 s`, `opp_lidar_3` best `97.78 s`) completed 6 full laps and reached `~96–97 s` of Lap 7 cleanly while ego completed 10 full laps.
+- In **live ROS 2** (`f1tenth_run_02`), all 4 nodes ran in lockstep (`69,115` synchronized messages on `/scan`, `/ego_racecar/odom`, `/opp_racecar{,2,3}/odom`, `/opp_drive{,2,3}`) for the full `690.260 s` simulation with **0 collisions and 0 emergency halts**.
 
 | Lap | Lap Time (`s`) | Distance (`m`) | Peak Speed (`m/s`) | Min Clearance (`m`) | Elapsed (`s`) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | `84.844` | `442.53` | `10.99` | `0.250` | `84.844` |
-| 2 | `65.170` | `437.00` | `11.00` | `0.268` | `150.014` |
-| 3 | `65.090` | `437.02` | `11.00` | `0.283` | `215.104` |
-| 4 | `74.320` | `444.56` | `10.99` | `0.243` | `289.424` |
-| 5 | `65.300` | `437.00` | `11.00` | `0.259` | `354.724` |
-| **6 ★** | **`65.080`** | `436.97` | `10.99` | `0.300` | `419.804` |
-| 7 | `70.640` | `439.72` | `10.96` | `0.270` | `490.444` |
-| 8 | `65.340` | `436.83` | `11.00` | `0.277` | `555.784` |
-| 9 | `65.300` | `437.08` | `11.00` | `0.256` | `621.084` |
-| 10 | `69.070` | `439.38` | `11.00` | `0.301` | `690.154` |
+| 1 | `84.950` | `442.53` | `10.99` | `0.250` | `84.950` |
+| 2 | `65.170` | `437.00` | `11.00` | `0.268` | `150.120` |
+| 3 | `65.090` | `437.02` | `11.00` | `0.283` | `215.210` |
+| 4 | `74.320` | `444.56` | `10.99` | `0.243` | `289.530` |
+| 5 | `65.300` | `437.00` | `11.00` | `0.259` | `354.830` |
+| **6 ★** | **`65.080`** | `436.97` | `10.99` | `0.300` | `419.910` |
+| 7 | `70.640` | `439.72` | `10.96` | `0.270` | `490.550` |
+| 8 | `65.340` | `436.83` | `11.00` | `0.277` | `555.890` |
+| 9 | `65.300` | `437.08` | `11.00` | `0.256` | `621.190` |
+| 10 | `69.070` | `439.38` | `11.00` | `0.301` | `690.260` |
 
 ### Rosbag & Video Deliverables (`ros2 bag info`, `ffprobe`)
 
 | Artifact | Challenge | Format & Size | Duration | Details |
 | :--- | :--- | :---: | :---: | :--- |
-| `rosbags/final_project/f1tenth_run_01` *(local, gitignored)* | Static (1 URDF robot) | SQLite3 + `zstd` (`12` splits, `253.3 MiB`) | `660.19 s` | `495,632` msgs (`/scan` `65,248`, `/drive` `65,188`, `/ego_racecar/odom` `65,248`, `/ego_robot_description` `1`, `/lap_count` `10`, `/lap_time` `10`, `/best_lap_time` `10`) |
-| `rosbags/final_project/f1tenth_run_02` *(local, gitignored)* | Dynamic (4 URDF robots @ `5 m`) | SQLite3 + `zstd` (`44` splits, `1.1 GiB`) | `967.89 s` | `2,070,209` msgs (`/scan` & `/opp_scan{,2,3}` `69,113` each, `/drive` & `/opp_drive{,2,3}` `69,113` each, `/ego` & `/opp{,2,3}_robot_description` `1` each, `/lap_count` `10`, `/tf` `1,054,572`) |
+| [`rosbags/final_project/f1tenth_run_01/`](../rosbags/final_project/f1tenth_run_01/) | Static (1 URDF robot) | SQLite3 + `zstd` (`13` splits, `253.5 MiB`) | `662.90 s` | `496,044` msgs (`/scan` `65,303`, `/drive` `65,183`, `/ego_racecar/odom` `65,303`, `/ego_robot_description` `1`, `/lap_count` `10`, `/lap_time` `10`, `/best_lap_time` `10`) |
+| [`rosbags/final_project/f1tenth_run_02/`](../rosbags/final_project/f1tenth_run_02/) | Dynamic (4 URDF robots @ `5 m`) | SQLite3 + `zstd` (`23` splits, `312.9 MiB`) | `857.63 s` | `1,728,087` msgs (`/scan`, `/ego_racecar/odom`, `/opp_racecar{,2,3}/odom`, `/opp_drive{,2,3}` `69,115` each, all 4 URDF descriptions `1` each, `/lap_count` `10`, `/tf` `1,086,348`) |
 | [`videos/final_project_challenge1_static.mp4`](../videos/final_project_challenge1_static.mp4) | Static Obstacles | `1280×720` H.264 (`3.6M`) | `130.40 s` | True-to-scale `0.58 × 0.31 m` 4-wheel racecar + `12 × 12 m` Follow-Cam + live lap counter & timer |
 | [`videos/final_project_challenge2_dynamic.mp4`](../videos/final_project_challenge2_dynamic.mp4) | Dynamic (4 Robots @ `5 m`) | `1280×720` H.264 (`4.7M`) | `138.65 s` | All 4 true-to-scale `0.58 × 0.31 m` racecars + `12 × 12 m` Follow-Cam + live overtake & lap HUD |
 

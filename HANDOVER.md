@@ -21,7 +21,7 @@ This guide lets you clone **`F1Tenth_Multicar`** onto any fresh Ubuntu / WSL2 PC
 | Lockstep multi-agent ROS 2 bridge (`gym_bridge.py`) + node callback order | **Done** | Startup sync barrier, `odom_sub` before `scan_sub`, `odoms`-before-`scans` publishing (`300 ms` watchdog) |
 | Controller tuning (`MainOvertakeCore` + 3× `lidar_race_node`) | **Done** | Tuned `F3` (`car_width_safety=0.36`, `bubble_radius=0.44`, `fov_angle_deg=135°`, `side_guard_dist=0.48`, `opp=4.6/2.5 m/s`) |
 | Headless 10-lap Static & 4-car Dynamic verification | **Done** | `0` collisions across all 4 cars; CSVs & `.pkl` logs saved in [`data/final_project/`](data/final_project/) |
-| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & 4-car Challenge 2 (`f1tenth_run_02`) rosbags | **Done** | Both 10-lap live ROS 2 runs passed (`0` collisions, perfect `69,113`-msg lockstep); bags verified (`gitignored` due to size) |
+| Live ROS 2 Challenge 1 (`f1tenth_run_01`) & 4-car Challenge 2 (`f1tenth_run_02`) rosbags | **Done** | Both 10-lap live ROS 2 runs passed (`0` collisions, `zstd` `< 21 MB/split`); both bags included directly in [`rosbags/final_project/`](rosbags/README.md) |
 | Final 10-lap MP4 evidence videos (`static` & `dynamic`) | **Done** | Both `1280×720` H.264 1:1 scale MP4s rendered & visually verified in [`videos/`](videos/) |
 | Live 4-car URDF `Transient Local` QoS check & final doc sync | **Done** | Verified `Durability: TRANSIENT_LOCAL` on `/ego`, `/opp`, `/opp2`, `/opp3_robot_description`; all docs synced |
 
@@ -47,9 +47,9 @@ This guide lets you clone **`F1Tenth_Multicar`** onto any fresh Ubuntu / WSL2 PC
 | Challenge | Environment | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Artifacts |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
-| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.369 s`** *(Lap 1)* | `65.100 s` | `650.999 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), `f1tenth_run_01` (`253.3 MiB`, `660.19 s`, `495,632` msgs) |
+| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.320 s`** *(Lap 1)* | `65.095 s` | `650.950 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/) (`253.5 MiB`, `662.90 s`, `496,044` msgs) |
 | **2. Dynamic Obstacles (4 Cars @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `3× RealLidarRaceCore`) | `10 / 10` | **`0` (all 4 cars)** | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`9` overtakes** (`3×` each Opp) |
-| **2. Dynamic Obstacles (4 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 cars)** | **`65.080 s`** *(Lap 6)* | `69.015 s` | `690.154 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), `f1tenth_run_02` (`1.1 GiB`, `967.89 s`, `2,070,209` msgs) |
+| **2. Dynamic Obstacles (4 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 cars)** | **`65.080 s`** *(Lap 6)* | `69.026 s` | `690.260 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/) (`312.9 MiB`, `857.63 s`, `1,728,087` msgs) |
 
 ---
 
@@ -246,7 +246,7 @@ ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,heigh
 ### Step 4 — Final Documentation Sync & Submission Push
 After completing Steps 2–3 on the new PC:
 1. Update the Live ROS 2 tables & `ros2 bag info` rows in [`docs/FINAL_PROJECT.md`](docs/FINAL_PROJECT.md) and [`README.md`](README.md) with the exact recorded numbers from `ros_challenge1_static_laps.csv` and `ros_challenge2_dynamic_laps.csv`.
-2. Commit and push your final submission (note `rosbags/final_project/f1tenth_run_*` is gitignored due to size; share or back up the bag archive externally or via Google Drive if required):
+2. Commit and push any updates (note decompressed `.db3` scratch files inside `rosbags/final_project/` are `.gitignore`d so only `zstd` `< 21 MB/split` chunks are pushed):
    ```bash
    git add -A
    git commit -m "Add final live ROS 2 10-lap results and rendered challenge videos"

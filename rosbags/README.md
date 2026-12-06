@@ -6,12 +6,12 @@ This directory documents the ROS 2 Humble (`zstd`-compressed) rosbags for **Chal
 
 ## 📁 Challenge Rosbags
 
-| Bag Directory | Challenge / Track | Format & Size | Duration & Messages | How to Record Locally |
+| Bag Directory | Challenge / Track | Format & Size | Duration & Messages | Included / How to Record |
 | :--- | :--- | :--- | :--- | :--- |
-| `rosbags/final_project/f1tenth_run_01` *(local, gitignored)* | **Challenge 1 — Static Obstacles** (`Sakhir_map_edited_01`, 1 URDF car, 10 laps, `0` collisions, best `64.369 s`) | SQLite3 + `zstd` (`12` splits, `253.3 MiB`) | `660.19 s`, `495,632` msgs | `./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true` |
-| `rosbags/final_project/f1tenth_run_02` *(local, gitignored)* | **Challenge 2 — 4-Car Dynamic Overtaking** (`Sakhir_map_edited_01`, 4 URDF cars @ 5 m spacing, `main_overtake_node` + 3× `lidar_race_node`, 10 laps, `0` collisions, best `65.080 s`) | SQLite3 + `zstd` (`44` splits, `1.1 GiB`) | `967.89 s`, `2,070,209` msgs (`69,113` lockstep packets/car) | `./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true` |
+| [`rosbags/final_project/f1tenth_run_01/`](final_project/f1tenth_run_01/) | **Challenge 1 — Static Obstacles** (`Sakhir_map_edited_01`, 1 URDF car, 10 laps, `0` collisions, best `64.320 s`, mean `65.095 s`) | SQLite3 + `zstd` (`13` splits, `253.5 MiB`, `<= 20 MB/split`) | `662.90 s`, `496,044` msgs | Included in repo (`./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 false`) |
+| [`rosbags/final_project/f1tenth_run_02/`](final_project/f1tenth_run_02/) | **Challenge 2 — 4-Car Dynamic Overtaking** (`Sakhir_map_edited_01`, 4 URDF cars @ 5 m spacing, `main_overtake_node` + 3× `lidar_race_node`, 10 laps, `0` collisions, best `65.080 s`) | SQLite3 + `zstd` (`23` splits, `312.9 MiB`, `<= 15 MB/split`) | `857.63 s`, `1,728,087` msgs (`69,115` lockstep packets/car) | Included in repo (`./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 false`) |
 
-> **Why are `rosbags/final_project/f1tenth_run_*` gitignored?** Multi-agent `ros2 bag record -a` archives exceed `1 GiB`; ignoring them keeps `F1Tenth_Multicar` lightweight and fast to clone while letting you record fresh bags in one command on any machine (see [`HANDOVER.md`](../HANDOVER.md)).
+> All `.db3.zstd` split files are compressed under `21 MB` per chunk so both 10-lap ROS 2 bags live directly in `F1Tenth_Multicar` (decompressed `.db3` runtime scratch files remain `.gitignore`d). In Challenge 2 (`f1tenth_run_02`), `/scan`, all 4 odometries, all 4 `/drive` + `/opp_drive{,2,3}` commands, all 4 URDF `/robot_description`s, `/tf`, `/map`, and `/lap_*` topics are recorded while redundant `/opp_scan{,2,3}` raw arrays are omitted to keep the bag compact and RViz2-playable.
 
 ---
 

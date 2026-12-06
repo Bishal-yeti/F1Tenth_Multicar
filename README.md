@@ -64,14 +64,16 @@ Every user-drawn static obstacle, narrow inner V-hairpin, wavy line, and marker 
 | Challenge | Environment | Laps | Collisions | Best Lap | Mean Lap | Total Time | Min Clearance | Verified Data & Video |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
-| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.369 s`** *(Lap 1)* | `65.100 s` | `650.999 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
+| **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`) | `10 / 10` | **`0`** | **`64.320 s`** *(Lap 1)* | `65.095 s` | `650.950 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/), [`final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
 | **2. Dynamic (4 Cars @ 5 m)** | Headless RK4 (`MainOvertakeCore` + `3× Opp`) | `10 / 10` | **`0` (all 4 cars)** | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`9` overtakes** |
-| **2. Dynamic (4 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 cars)** | **`65.080 s`** *(Lap 6)* | `69.015 s` | `690.154 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
+| **2. Dynamic (4 Cars @ 5 m)** | **Live ROS 2** (`main_overtake_node` + `3× lidar_race_node`) | `10 / 10` | **`0` (all 4 cars)** | **`65.080 s`** *(Lap 6)* | `69.026 s` | `690.260 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/), [`final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
 
 - 🎬 **Full Rendered 10-Lap Evidence MP4s (`1280×720` H.264, 1:1 scale)**:
   - Challenge 1 (Static Obstacles): [`videos/final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) (`3.6M`, `130.40 s`)
   - Challenge 2 (4-Car Dynamic Overtaking): [`videos/final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) (`4.7M`, `138.65 s`)
-- 📦 **Live ROS 2 Rosbags**: `f1tenth_run_01` (`253.3 MiB`, `495,632` msgs) and `f1tenth_run_02` (`1.1 GiB`, `2,070,209` msgs, `69,113` lockstep packets per robot) are gitignored due to GitHub file size limits; see [`rosbags/README.md`](rosbags/README.md) to record or replay them locally.
+- 📦 **Recorded 10-Lap Live ROS 2 Rosbags (Included Directly in Repo, `zstd` `< 21 MB/split`)**:
+  - Challenge 1: [`rosbags/final_project/f1tenth_run_01/`](rosbags/final_project/f1tenth_run_01/) (`253.5 MiB`, `13` splits, `662.90 s`, `496,044` msgs)
+  - Challenge 2: [`rosbags/final_project/f1tenth_run_02/`](rosbags/final_project/f1tenth_run_02/) (`312.9 MiB`, `23` splits, `857.63 s`, `1,728,087` msgs, `69,115` synchronized packets/car) — see [`rosbags/README.md`](rosbags/README.md) to inspect & replay.
 - 📘 **Full Lap-by-Lap Tables & Oral Defense Q&A**: [`docs/FINAL_PROJECT.md`](docs/FINAL_PROJECT.md).
 
 ---
@@ -244,7 +246,10 @@ F1Tenth_Multicar/
 │   ├── multicar_results_overview.png        # 10-lap Live ROS 2 comparison + Lap 1 overtake trajectory figure
 │   └── multicar_dynamic_preview.gif         # Inline 4-car dynamic overtaking preview animation
 ├── rosbags/
-│   └── README.md                            # Complete rosbag record, inspect, replay & RViz2 playback procedure
+│   ├── README.md                            # Complete rosbag record, inspect, replay & RViz2 playback procedure
+│   └── final_project/
+│       ├── f1tenth_run_01/                  # Challenge 1 10-lap live ROS 2 zstd rosbag (13 splits, 253.5 MiB)
+│       └── f1tenth_run_02/                  # Challenge 2 4-car 10-lap live ROS 2 zstd rosbag (23 splits, 312.9 MiB)
 ├── scripts/
 │   ├── run_challenge.sh                     # End-to-end live ROS 2 challenge launcher + zstd rosbag recorder
 │   ├── competition_sim.py                   # Headless RK4 verifier with unwrapped centerline overtake counter

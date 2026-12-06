@@ -57,8 +57,8 @@ CATKIN_IGNORE
 *.pyo
 .DS_Store
 
-# Large generated final-project rosbags (record fresh on target PC via ./scripts/run_challenge.sh)
-rosbags/final_project/f1tenth_run_*
+# Ignore decompressed runtime .db3 scratch files inside tracked zstd rosbags
+rosbags/final_project/**/*.db3
 
 # Unrelated local map files from external workspaces
 src/f1tenth_gym_ros/maps/Track3_F1Tenth.*
