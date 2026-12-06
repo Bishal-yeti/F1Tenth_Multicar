@@ -47,7 +47,7 @@ Every vehicle drives purely from real-time 2D LiDAR scans (`1080` beams over `27
 
 ### Build Once (or run `./setup_f1tenth.sh` on a fresh PC — see [`HANDOVER.md`](../HANDOVER.md))
 ```bash
-cd ~/F1Tenth_Final_Project
+cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash

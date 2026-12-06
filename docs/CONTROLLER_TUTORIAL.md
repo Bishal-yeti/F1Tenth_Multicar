@@ -2,7 +2,7 @@
 
 ![ROS 2 Humble](https://img.shields.io/badge/ROS_2-HUMBLE_%7C_FOXY_%7C_JAZZY-1e293b?style=for-the-badge&logo=ros&logoColor=white&labelColor=0f172a)
 ![Python 3.10+](https://img.shields.io/badge/PYTHON-3.8--3.12-2563eb?style=for-the-badge&logo=python&logoColor=white&labelColor=1e293b)
-![12 Official Tracks](https://img.shields.io/badge/TRACKS_BUNDLED-12_OFFICIAL_MAPS-7c3aed?style=for-the-badge&labelColor=1e293b)
+![13 Bundled Tracks](https://img.shields.io/badge/TRACKS_BUNDLED-13_CIRCUIT_MAPS-7c3aed?style=for-the-badge&labelColor=1e293b)
 ![Validation 10 Collision-Free Laps](https://img.shields.io/badge/VALIDATION-10_COLLISION--FREE_LAPS-16a34a?style=for-the-badge&labelColor=1e293b)
 ![Zero-Config Setup](https://img.shields.io/badge/SETUP-1--COMMAND_AUTO_INSTALL-0284c7?style=for-the-badge&labelColor=1e293b)
 
@@ -21,7 +21,7 @@ Every command used across the entire project—from initial clone and automated 
 
 | Step / Category | Shortcut Command (`./run_race.sh`) | Equivalent Native ROS 2 / Linux Command | Description |
 | :--- | :--- | :--- | :--- |
-| **1. Clone & Enter Repo** | `git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git && cd F1Tenth-Repository` | *(Same)* | Downloads repository with all 12 maps & 3 controllers |
+| **1. Clone & Enter Repo** | `git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git && cd F1Tenth_Multicar` | *(Same)* | Downloads repository with all 13 bundled maps & 3 controllers |
 | **2. Automated Install & Build** | `./setup_f1tenth.sh` | `source /opt/ros/humble/setup.bash && colcon build --symlink-install` | Auto-installs ROS 2, `f1tenth_gym`, configures `sim.yaml`, patches WSL2 RViz shader & builds |
 | **3. All-in-One Race (1 Terminal)** | **`./run_race.sh race`** *(or `./run_race.sh`)* | `ros2 launch f1tenth_gym_ros race_launch.py controller:=lidar` | **Launches Simulator + RViz2 + Adaptive LiDAR AI + Live GUI Window in 1 command** |
 | **3b. All-in-One (Qualifier AI)** | — | `ros2 launch f1tenth_gym_ros race_launch.py controller:=qualifier` | Launches Simulator + RViz2 + Fast-Start Qualifier AI (`Q-T6` $\rightarrow$ `Q-T8`) in 1 command |
@@ -33,7 +33,7 @@ Every command used across the entire project—from initial clone and automated 
 | **5d. Terminal 2: Endurance AI (V1)** | `./run_race.sh gap` | `ros2 run controllers gap_node` | Runs Version 1 constant-trim Endurance Champion (`v1.0-stable`) |
 | **6. Switch Track (12 Circuits)** | `./run_race.sh map` *(or `./scripts/switch_map.sh`)* | `./scripts/switch_map.sh Sakhir_map` *(or `Zandvoort_map`, `Catalunya_map`, etc.)* | Switches active map in `sim.yaml`, sets verified safe start pose `(sx, sy, stheta)` & rebuilds |
 | **7. Headless 10-Lap Benchmark** | `./run_race.sh bench` | `python3 scripts/benchmark_sakhir_lidar.py` | Runs 10-lap RK4 physics benchmark in ~15s without RViz2 and writes CSV logs |
-| **8. View Tuning & Reflection Guide** | `./run_race.sh guide` | `less GUIDE_RUN_REFLECT_IMPROVE.md` | Opens the step-by-step Run, Reflect & Improve tuning manual in terminal |
+| **8. View Tuning & Reflection Guide** | `./run_race.sh guide` | `less docs/GUIDE_RUN_REFLECT_IMPROVE.md` | Opens the step-by-step Run, Reflect & Improve tuning manual in terminal |
 | **9. Monitor Live ROS 2 Topics** | — | `ros2 topic echo /lap_count` \| `/lap_time` \| `/best_lap_time` \| `/race_telemetry` | Streams live lap counter, lap timer, fastest lap, or summary telemetry in terminal |
 | **10. Manual Keyboard Driving** | — | `ros2 run teleop_twist_keyboard teleop_twist_keyboard` | Manual keyboard control (`i`=forward, `u`=left, `o`=right, `k`=stop) |
 
@@ -43,8 +43,8 @@ Every command used across the entire project—from initial clone and automated 
 
 #### A. First-Time Setup & Build (Run Once on Any PC)
 ```bash
-git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git
-cd F1Tenth-Repository
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git
+cd F1Tenth_Multicar
 ./setup_f1tenth.sh
 ```
 
@@ -79,7 +79,7 @@ ros2 run controllers qualifier_node --ros-args -p target_laps:=4
 ros2 run controllers gap_node
 ```
 
-#### D. Track Switching Commands (All 12 Bundled Official F1Tenth Circuits)
+#### D. Track Switching Commands (All 13 Bundled Official F1Tenth Circuits)
 ```bash
 ./scripts/switch_map.sh                    # Open interactive 12-track selector menu
 ./scripts/switch_map.sh Sakhir_map         # 1. Bahrain Sakhir GP (Default Competition Track)
@@ -151,30 +151,30 @@ Use this quick-lookup map to jump directly to the exact file you need:
 | What Do You Want To Do? | Exact File / Script | Who It's For |
 | :--- | :--- | :--- |
 | **Step-by-Step Run, Reflect & Improve Master Guide** | [`GUIDE_RUN_REFLECT_IMPROVE.md`](GUIDE_RUN_REFLECT_IMPROVE.md) | Everyone (Zero-Search Guide) |
-| **Install everything automatically (ROS 2 + `f1tenth_gym` + build)** | [`setup_f1tenth.sh`](setup_f1tenth.sh) | Beginners & Fresh Ubuntu |
-| **Launch simulator, RViz2, or any AI controller in 1 command** | [`run_race.sh`](run_race.sh) | Everyone |
-| **All-in-One ROS 2 Launcher (Sim + Bridge + RViz2 + AI)** | [`src/f1tenth_gym_ros/launch/race_launch.py`](src/f1tenth_gym_ros/launch/race_launch.py) | ROS 2 Architecture |
-| **Switch between all 12 included circuits + auto-set safe spawn pose** | [`scripts/switch_map.sh`](scripts/switch_map.sh) | Everyone |
-| **Run a 10-lap headless physics benchmark (no RViz2 needed)** | [`scripts/benchmark_sakhir_lidar.py`](scripts/benchmark_sakhir_lidar.py) | Tuning & Verification |
-| **Inspect / tune the Stable 10-Stage Adaptive LiDAR Controller (V2)** | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) & [`lidar_race_node.py`](src/controllers/controllers/lidar_race_node.py) | Engineers / Grading |
-| **Inspect / tune the Fast-Start Qualifier Controller (V3)** | [`src/controllers/controllers/qualifier_core.py`](src/controllers/controllers/qualifier_core.py) & [`qualifier_node.py`](src/controllers/controllers/qualifier_node.py) | Engineers / Qualifying |
-| **Inspect / tune the Core 7-Stage Follow-the-Gap Math Engine** | [`src/controllers/controllers/ftg_core.py`](src/controllers/controllers/ftg_core.py) | Engineers / Oral Defense |
-| **Inspect the Version 1 Endurance Controller (`v1.0-stable`)** | [`src/controllers/controllers/gap_node.py`](src/controllers/controllers/gap_node.py) | Endurance Reference |
-| **Customize the Separate Live Speedometer & Lap-Time GUI Window** | [`src/controllers/controllers/telemetry_gui.py`](src/controllers/controllers/telemetry_gui.py) | Visualization / Video |
-| **Change simulator config (active map, spawn pose, 1 vs 2 agents)** | [`src/f1tenth_gym_ros/config/sim.yaml`](src/f1tenth_gym_ros/config/sim.yaml) | Config / Multi-Agent |
-| **Inspect portable username-independent map resolution** | [`src/f1tenth_gym_ros/launch/gym_bridge_launch.py`](src/f1tenth_gym_ros/launch/gym_bridge_launch.py) & [`gym_bridge.py`](src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) | ROS 2 Architecture |
-| **Browse all 12 bundled track maps (`.png` + `.yaml`)** | [`src/f1tenth_gym_ros/maps/`](src/f1tenth_gym_ros/maps/) | Track Assets |
-| **View verified 10-lap telemetry & time-gained CSV logs** | [`data/lap_times_sakhir_v2_fast.csv`](data/lap_times_sakhir_v2_fast.csv), [`data/lap_time_gains_sakhir.csv`](data/lap_time_gains_sakhir.csv), [`data/lap_times_sakhir_qualifier.csv`](data/lap_times_sakhir_qualifier.csv), [`data/lap_times_sakhir.csv`](data/lap_times_sakhir.csv) | Competition Evidence |
-| **Watch the Sakhir GP demonstration video** | [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](videos/Sakhir_GP_10_Laps_Demonstration.mp4) & [`docs/Sakhir_GP_10_Laps_Demo.gif`](docs/Sakhir_GP_10_Laps_Demo.gif) | Part B.4 Video Evidence |
+| **Install everything automatically (ROS 2 + `f1tenth_gym` + build)** | [`setup_f1tenth.sh`](../setup_f1tenth.sh) | Beginners & Fresh Ubuntu |
+| **Launch simulator, RViz2, or any AI controller in 1 command** | [`run_race.sh`](../run_race.sh) | Everyone |
+| **All-in-One ROS 2 Launcher (Sim + Bridge + RViz2 + AI)** | [`src/f1tenth_gym_ros/launch/race_launch.py`](../src/f1tenth_gym_ros/launch/race_launch.py) | ROS 2 Architecture |
+| **Switch between all 12 included circuits + auto-set safe spawn pose** | [`scripts/switch_map.sh`](../scripts/switch_map.sh) | Everyone |
+| **Run a 10-lap headless physics benchmark (no RViz2 needed)** | [`scripts/benchmark_sakhir_lidar.py`](../scripts/benchmark_sakhir_lidar.py) | Tuning & Verification |
+| **Inspect / tune the Stable 10-Stage Adaptive LiDAR Controller (V2)** | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) & [`lidar_race_node.py`](../src/controllers/controllers/lidar_race_node.py) | Engineers / Grading |
+| **Inspect / tune the Fast-Start Qualifier Controller (V3)** | [`src/controllers/controllers/qualifier_core.py`](../src/controllers/controllers/qualifier_core.py) & [`qualifier_node.py`](../src/controllers/controllers/qualifier_node.py) | Engineers / Qualifying |
+| **Inspect / tune the Core 7-Stage Follow-the-Gap Math Engine** | [`src/controllers/controllers/ftg_core.py`](../src/controllers/controllers/ftg_core.py) | Engineers / Oral Defense |
+| **Inspect the Version 1 Endurance Controller (`v1.0-stable`)** | [`src/controllers/controllers/gap_node.py`](../src/controllers/controllers/gap_node.py) | Endurance Reference |
+| **Customize the Separate Live Speedometer & Lap-Time GUI Window** | [`src/controllers/controllers/telemetry_gui.py`](../src/controllers/controllers/telemetry_gui.py) | Visualization / Video |
+| **Change simulator config (active map, spawn pose, 1 vs 2 agents)** | [`src/f1tenth_gym_ros/config/sim.yaml`](../src/f1tenth_gym_ros/config/sim.yaml) | Config / Multi-Agent |
+| **Inspect portable username-independent map resolution** | [`src/f1tenth_gym_ros/launch/gym_bridge_launch.py`](../src/f1tenth_gym_ros/launch/gym_bridge_launch.py) & [`gym_bridge.py`](../src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) | ROS 2 Architecture |
+| **Browse all 13 bundled track maps (`.png` + `.yaml`)** | [`src/f1tenth_gym_ros/maps/`](../src/f1tenth_gym_ros/maps/) | Track Assets |
+| **View verified 10-lap telemetry & time-gained CSV logs** | [`data/lap_times_sakhir_v2_fast.csv`](../data/lap_times_sakhir_v2_fast.csv), [`data/lap_time_gains_sakhir.csv`](../data/lap_time_gains_sakhir.csv), [`data/lap_times_sakhir_qualifier.csv`](../data/lap_times_sakhir_qualifier.csv), [`data/lap_times_sakhir.csv`](../data/lap_times_sakhir.csv) | Competition Evidence |
+| **Watch the Sakhir GP demonstration video** | [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](../videos/Sakhir_GP_10_Laps_Demonstration.mp4) & [`docs/Sakhir_GP_10_Laps_Demo.gif`](Sakhir_GP_10_Laps_Demo.gif) | Part B.4 Video Evidence |
 
 <details>
 <summary><strong>📂 Click to expand Full Repository Directory Tree</strong></summary>
 
 ```text
-F1Tenth-Repository/
+F1Tenth_Multicar/
 ├── setup_f1tenth.sh                         # 1-command automated OS/ROS 2/f1tenth_gym/colcon installer
 ├── run_race.sh                              # 1-command interactive launcher (race / sim / lidar / qualifier / gap)
-├── scripts/switch_map.sh                            # 1-command interactive track switcher for all 12 official maps
+├── scripts/switch_map.sh                            # 1-command interactive track switcher for all 13 bundled maps
 ├── GUIDE_RUN_REFLECT_IMPROVE.md             # Master step-by-step Run, Reflect & Improve tuning guide
 ├── README.md                                # Complete beginner-friendly + deep-dive engineering documentation
 ├── CONTROLLER_TUTORIAL.md                   # Synchronized standalone technical tutorial & Oral Defense guide
@@ -205,13 +205,13 @@ F1Tenth-Repository/
     │       ├── ftg_core_v1_stable.py        # Archival backup of Version 1 core
     │       └── gap_node_v1_stable.py        # Archival backup of Version 1 node
     ├── f1tenth_gym_ros/                     # ROS 2 Simulator Bridge & Bundled 12-Map Package
-    │   ├── setup.py                         # Installs launch/, config/, and all 12 maps/ into ROS 2 share/
+    │   ├── setup.py                         # Installs launch/, config/, and all 13 bundled maps/ into ROS 2 share/
     │   ├── config/sim.yaml                  # Portable zero-config map_path ('Sakhir_map') & starting pose
     │   ├── f1tenth_gym_ros/gym_bridge.py    # 100 Hz RK4 physics + 250 Hz /scan + auto-resolving map loader
     │   ├── launch/race_launch.py            # All-in-one launcher (Sim + Bridge + RViz2 + AI Controller)
     │   ├── launch/gym_bridge_launch.py      # Auto-resolving simulator launcher (works on any Linux username!)
     │   ├── launch/gym_bridge.rviz           # Pre-configured RViz2 layout with LapCounterHUD enabled
-    │   └── maps/                            # All 12 official F1Tenth maps (.png + .yaml = 24 files)
+    │   └── maps/                            # All 13 bundled F1Tenth maps (.png + .yaml = 24 files)
     └── path_planning/                       # Waypoint recorder utilities
 ```
 </details>
@@ -220,7 +220,7 @@ F1Tenth-Repository/
 
 ## 🏁 2. Included 12-Track Official F1Tenth Circuit Catalog (`./scripts/switch_map.sh`)
 
-All maps from both **`Mapas-F1Tenth`** and **`Mapas-F1Tenth-v2`** (plus Spielberg & Levine) are pre-bundled in [`src/f1tenth_gym_ros/maps/`](src/f1tenth_gym_ros/maps/) and installed automatically by `colcon build`. Every track has a **verified drivable starting pose** so the car never spawns inside a wall:
+All maps from both **`Mapas-F1Tenth`** and **`Mapas-F1Tenth-v2`** (plus Spielberg & Levine) are pre-bundled in [`src/f1tenth_gym_ros/maps/`](../src/f1tenth_gym_ros/maps/) and installed automatically by `colcon build`. Every track has a **verified drivable starting pose** so the car never spawns inside a wall:
 
 | # | Track Name (`map_path`) | Circuit Description | Resolution (`m/px`) | Verified Start Pose `(sx, sy, stheta)` | Spawn Clearance | One-Command Switch |
 | :-: | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -238,8 +238,8 @@ All maps from both **`Mapas-F1Tenth`** and **`Mapas-F1Tenth-v2`** (plus Spielber
 | 12 | **`levineB`** | UPenn Levine Hall Variant B | `0.05000` | `(0.00, 0.00, 0.000)` | `0.82 m` | `./scripts/switch_map.sh levineB` |
 
 ### How Portable Zero-Config `sim.yaml` Resolution Works
-In the original F1Tenth template, hardcoding `/home/<username>/F1Tenth-Repository/...` inside `sim.yaml` broke every time another user cloned the repository. We upgraded [`setup.py`](src/f1tenth_gym_ros/setup.py), [`gym_bridge_launch.py`](src/f1tenth_gym_ros/launch/gym_bridge_launch.py), and [`gym_bridge.py`](src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) so that:
-1. All 12 maps are installed directly into ROS 2's package share directory (`share/f1tenth_gym_ros/maps/`).
+In the original F1Tenth template, hardcoding `/home/<username>/F1Tenth_Multicar/...` inside `sim.yaml` broke every time another user cloned the repository. We upgraded [`setup.py`](../src/f1tenth_gym_ros/setup.py), [`gym_bridge_launch.py`](../src/f1tenth_gym_ros/launch/gym_bridge_launch.py), and [`gym_bridge.py`](../src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py) so that:
+1. All 13 maps are installed directly into ROS 2's package share directory (`share/f1tenth_gym_ros/maps/`).
 2. `sim.yaml` simply specifies `map_path: 'Sakhir_map'`. At launch time, `resolve_map_path()` automatically checks if the path exists and otherwise resolves `<package_share>/maps/<map_name>`—meaning **it works out-of-the-box on any computer and any Linux username without editing a single line of `sim.yaml`**.
 
 ---
@@ -345,7 +345,7 @@ flowchart TB
 
 ## 🧮 5. Mathematical Formulation & 7-Stage Algorithmic Approach
 
-Our reactive control engine ([`ftg_core.py`](src/controllers/controllers/ftg_core.py) + [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py)) executes a deterministic **7-stage mathematical pipeline** on every `/scan` callback:
+Our reactive control engine ([`ftg_core.py`](../src/controllers/controllers/ftg_core.py) + [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py)) executes a deterministic **7-stage mathematical pipeline** on every `/scan` callback:
 
 ### Stage 1: Field-of-View (FOV) Cropping & 5-Point Spatial Convolution Smoothing
 Raw LiDAR beams are sanitized (`NaN` $\rightarrow 0$, $+\infty \rightarrow R_{\max} = 30.0\text{ m}$), smoothed with a 5-ray uniform spatial kernel to suppress angled-wall quantization spikes, and cropped to the forward $\pm 70.0^\circ$ ($140.0^\circ$) cone so rear straightaways never create false gaps inside $180^\circ$ hairpins:
@@ -390,7 +390,7 @@ $$\delta_{\text{pd}} = K_p\,\gamma(v)\,\theta_{\text{target}} + K_d\,\Delta\thet
 
 - **4-Condition Anti-False-Trigger Hysteresis Lap Counter**: Latches start/finish pose $(x_0, y_0, \psi_0)$ on the first odometry message, arms once $d > 8.0\text{ m}$ and $D_{\text{lap}} > 150.0\text{ m}$, and triggers a completed lap only when $d < 2.4\text{ m}$, $t_{\text{lap}} > 20.0\text{ s}$, $D_{\text{lap}} > 280.0\text{ m}$, and $|\psi - \psi_0| < 1.0\text{ rad}$.
 - **Euclidean Lap Distance Integration**: $D_{\text{lap}} = \sum_{k=1}^{K} \sqrt{(x_k - x_{k-1})^2 + (y_k - y_{k-1})^2}$.
-- **Separate Live Speedometer & Lap-Time GUI Window ([`telemetry_gui.py`](src/controllers/controllers/telemetry_gui.py))**: Opens automatically alongside the terminal and RViz2, displaying a `10 Hz` digital speedometer (`m/s` & `km/h`), animated speed bar, live lap counter & stopwatch, best lap, cumulative time saved, and a live lap-by-lap records table.
+- **Separate Live Speedometer & Lap-Time GUI Window ([`telemetry_gui.py`](../src/controllers/controllers/telemetry_gui.py))**: Opens automatically alongside the terminal and RViz2, displaying a `10 Hz` digital speedometer (`m/s` & `km/h`), animated speed bar, live lap counter & stopwatch, best lap, cumulative time saved, and a live lap-by-lap records table.
 - **3D Floating RViz2 HUD (`ego_racecar/base_link`) & Trajectory (`map`)**: Publishes `/lap_hud_markers`, `/ftg_hud_marker`, `/ftg_target_marker`, and `/ftg_trajectory_marker`.
 
 ---
@@ -416,15 +416,15 @@ $$\delta_{\text{pd}} = K_p\,\gamma(v)\,\theta_{\text{target}} + K_d\,\Delta\thet
 
 ### Option A — Automated 1-Command Setup (Recommended for Beginners & Pros)
 ```bash
-git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git
-cd F1Tenth-Repository
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git
+cd F1Tenth_Multicar
 ./setup_f1tenth.sh
 ```
 
 ### Option B — Manual Quick Setup (If You Already Have ROS 2 & `f1tenth_gym` Installed)
 ```bash
-git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git
-cd F1Tenth-Repository
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git
+cd F1Tenth_Multicar
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
@@ -466,8 +466,8 @@ git clone https://github.com/f1tenth/f1tenth_gym.git ~/f1tenth_gym
 (cd ~/f1tenth_gym && python3 -m pip install -e . --no-build-isolation)
 
 # 4. Build this workspace
-git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git ~/F1Tenth-Repository
-cd ~/F1Tenth-Repository && source /opt/ros/humble/setup.bash
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git ~/F1Tenth_Multicar
+cd ~/F1Tenth_Multicar && source /opt/ros/humble/setup.bash
 python3 -m pip uninstall -y coverage || true
 sudo apt purge -y python3-coverage || true
 colcon build --symlink-install
@@ -485,12 +485,12 @@ colcon build --symlink-install
 | **Test 1 — Consecutive Collision-Free Laps** | `10 / 10 laps` (`0 Collisions` + Active Steered Cooldown Stop to `0.00 m/s`) | ✅ Completed |
 | **Test 2 — Fastest Single-Lap Time (Live-ROS-Verified)** | **`38.410 s`** (`qualifier_node` `Q-T8`) / **`38.490 s`** (`lidar_race_node` `T8`) / **`38.891 s`** (Live RViz2) | ✅ Completed |
 | **Single-Lap Time Gained vs. Sighting Lap 1** | **`+5.270 s`** (`43.760 s` $\rightarrow$ `38.490 s` in Adaptive Mode) | ✅ Verified |
-| **Cumulative Time Saved Across 10 Laps** | **`+38.600 s`** (Logged to [`data/lap_time_gains_sakhir.csv`](data/lap_time_gains_sakhir.csv)) | ✅ Verified |
+| **Cumulative Time Saved Across 10 Laps** | **`+38.600 s`** (Logged to [`data/lap_time_gains_sakhir.csv`](../data/lap_time_gains_sakhir.csv)) | ✅ Verified |
 | **Distance Traveled per Lap (Racing Line)** | `~438.9 m / lap` (`4,389.3 m` over 10 laps via `/ego_racecar/odom`) | ✅ Verified |
 | **Peak Velocity on Main Straight** | **`16.22 m/s`** (`58.4 km/h`) | ✅ Verified |
 | **Global Minimum Wall Clearance** | **`0.494 m` – `0.593 m`** (`0.966 m` during post-Lap-10 cooldown stop) | ✅ Verified |
 | **RViz 3D HUD & Trajectory Visualization** | Active via `/lap_hud_markers` (`ego_racecar/base_link`) & `/ftg_trajectory_marker` (`map`) | ✅ Verified |
-| **Separate Live GUI Speed & Lap-Time Window** | Active via `RaceTelemetryGUI` ([`telemetry_gui.py`](src/controllers/controllers/telemetry_gui.py)) | ✅ Verified |
+| **Separate Live GUI Speed & Lap-Time Window** | Active via `RaceTelemetryGUI` ([`telemetry_gui.py`](../src/controllers/controllers/telemetry_gui.py)) | ✅ Verified |
 
 ### Complete 10-Lap Stable Adaptive Telemetry & Time-Gain Table (`lidar_race_node.py`)
 
@@ -509,7 +509,7 @@ colcon build --symlink-install
 | **Cooldown Stop** | `Active Steer` | `1.300 s` | — | `16.02 -> 0.05 m/s` | — | `11.10 m` | — | **`0.966 m`** |
 
 <p align="center">
-  <img src="docs/comparison_trajectories.png" width="90%" />
+  <img src="comparison_trajectories.png" width="90%" />
   <br />
   <em>Sakhir GP 10-Lap Racing Line & Velocity Profile Comparison</em>
 </p>
@@ -520,13 +520,13 @@ colcon build --symlink-install
 
 <p align="center">
   <a href="videos/Sakhir_GP_10_Laps_Demonstration.mp4">
-    <img src="docs/Sakhir_GP_10_Laps_Demo.gif" width="92%" alt="Sakhir GP 10-Lap Autonomous Racing Demonstration" />
+    <img src="Sakhir_GP_10_Laps_Demo.gif" width="92%" alt="Sakhir GP 10-Lap Autonomous Racing Demonstration" />
   </a>
   <br />
   <em>🎬 Inline Browser Playback — Sakhir GP Autonomous Racing + Live Lap Counter & Timer (Click animation or link below for full MP4)</em>
 </p>
 
-- ▶️ **Play / Download Full High-Resolution MP4**: [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](videos/Sakhir_GP_10_Laps_Demonstration.mp4) ([Direct Raw MP4 Stream](https://github.com/Bishal-yeti/F1Tenth-Repository/raw/main/videos/Sakhir_GP_10_Laps_Demonstration.mp4))
+- ▶️ **Play / Download Full High-Resolution MP4**: [`videos/Sakhir_GP_10_Laps_Demonstration.mp4`](../videos/Sakhir_GP_10_Laps_Demonstration.mp4) ([Direct Raw MP4 Stream](https://github.com/Bishal-yeti/F1Tenth_Multicar/raw/main/videos/Sakhir_GP_10_Laps_Demonstration.mp4))
 
 ---
 
@@ -537,6 +537,6 @@ colcon build --symlink-install
 2. **Q: Why did you set the 3D HUD marker `header.frame_id` to `ego_racecar/base_link`?**
    - **A:** `gym_bridge.py` publishes the ego vehicle's TF tree under `ego_racecar/base_link` and `ego_racecar/laser` (children of `map`). Using `ego_racecar/base_link` attaches the 3D floating HUD directly above the car with zero TF errors.
 3. **Q: Why does your repository work on any Ubuntu user's machine without editing `sim.yaml`?**
-   - **A:** We updated `src/f1tenth_gym_ros/setup.py` to install all 12 maps into ROS 2's package share directory (`share/f1tenth_gym_ros/maps/`), and added `resolve_map_path()` in `gym_bridge_launch.py` and `gym_bridge.py` so portable map names like `map_path: 'Sakhir_map'` resolve dynamically regardless of Linux username or workspace location.
+   - **A:** We updated `src/f1tenth_gym_ros/setup.py` to install all 13 bundled maps into ROS 2's package share directory (`share/f1tenth_gym_ros/maps/`), and added `resolve_map_path()` in `gym_bridge_launch.py` and `gym_bridge.py` so portable map names like `map_path: 'Sakhir_map'` resolve dynamically regardless of Linux username or workspace location.
 4. **Q: How does Active Steered Cooldown Braking prevent a crash after Lap 10 finishes?**
    - **A:** Crossing the Sakhir finish line at `~16 m/s` requires `~12 m` of stopping runway ($d = v^2 / 2a_{\max}$). Instead of locking `steering_angle = 0.0` and calling `sys.exit(0)` while moving, the node commands `speed = 0.0` while continuing to run live LiDAR steering (`steer, _ = self.core.step(...)`) until `current_vel <= 0.05 m/s` (`0.966 m` clearance), then exits cleanly.

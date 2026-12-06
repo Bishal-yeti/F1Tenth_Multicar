@@ -4,14 +4,17 @@
 # Zero-Search, Step-by-Step Autonomous Racing Suite
 #
 # Usage:
-#   ./run_race.sh            (Interactive menu with 1-click All-in-One default)
-#   ./run_race.sh race       (★ ALL-IN-ONE: Sim + RViz + AI Controller in 1 command!)
+#   ./run_race.sh            (Interactive menu)
+#   ./run_race.sh dynamic    (★ Challenge 2: 4-Car Dynamic Overtaking @ 5m spacing + RViz2)
+#   ./run_race.sh static     (★ Challenge 1: Static Obstacles on Sakhir_map_edited_01 + RViz2)
+#   ./run_race.sh race       (All-in-One Single-Car Race: Sim + RViz2 + Adaptive LiDAR AI)
 #   ./run_race.sh sim        (Terminal 1: Launch Simulator + RViz2 alone)
+#   ./run_race.sh overtake   (Terminal 2: Run Main F3 Overtaking Controller)
 #   ./run_race.sh lidar      (Terminal 2: Run Stable 10-Stage Adaptive AI)
 #   ./run_race.sh qualifier  (Terminal 2: Run Fast-Start Qualifier Mode)
 #   ./run_race.sh gap        (Terminal 2: Run Version 1 Endurance AI)
 #   ./run_race.sh bench      (Headless 10-Lap Physics Benchmark - No RViz)
-#   ./run_race.sh map        (Interactive 12-Track Circuit Switcher)
+#   ./run_race.sh map        (Interactive 13-Track Circuit Switcher)
 #   ./run_race.sh guide      (View Step-by-Step Run, Reflect & Improve Guide)
 # ==============================================================================
 set -e
@@ -99,7 +102,7 @@ EOF"
     [ -d "$(dirname "$build_rviz")" ] && cp -f "$src_rviz" "$build_rviz" 2>/dev/null || true
     [ -d "$(dirname "$inst_rviz")" ] && cp -f "$src_rviz" "$inst_rviz" 2>/dev/null || true
   fi
-  for lf in gym_bridge_launch.py race_launch.py challenge_launch.py opp_racecar2.xacro opp_racecar3.xacro; do
+  for lf in gym_bridge_launch.py race_launch.py challenge_launch.py ego_racecar.xacro opp_racecar.xacro opp_racecar2.xacro opp_racecar3.xacro; do
     local src_lf="$REPO_DIR/src/f1tenth_gym_ros/launch/$lf"
     local build_lf="$REPO_DIR/build/f1tenth_gym_ros/launch/$lf"
     local inst_lf="$REPO_DIR/install/f1tenth_gym_ros/share/f1tenth_gym_ros/launch/$lf"
@@ -126,38 +129,39 @@ EOF"
 ACTION="$1"
 if [ -z "$ACTION" ]; then
   echo "=============================================================================="
-  echo "  🏎️  F1TENTH AUTONOMOUS RACING LAUNCHER (ZERO-SEARCH SUITE)"
+  echo "  🏎️  F1TENTH MULTICAR AUTONOMOUS RACING LAUNCHER"
   echo "=============================================================================="
-  echo "  Active Track : $ACTIVE_MAP  (Use Option [7] or './scripts/switch_map.sh' to change)"
+  echo "  Active Track : $ACTIVE_MAP  (Use Option [9] or './scripts/switch_map.sh' to change)"
   echo "  ROS 2 Distro : $ROS_DISTRO"
   echo "------------------------------------------------------------------------------"
-  echo "  HOW TO RUN:"
-  echo "  Option [1] (Recommended): ONE COMMAND! Launches the Simulator, RViz2 3D HUD,"
-  echo "             and Autonomous AI Controller together. No second terminal needed!"
+  echo "  FINAL PROJECT 4-CAR CHALLENGES (1-CLICK):"
+  echo "  [1] dynamic   ★ Challenge 2: 4-Car Dynamic Overtaking (1 Ego + 3 Opponents @ 5m)"
+  echo "  [2] static    ★ Challenge 1: Static Obstacles (Sakhir_map_edited_01)"
   echo ""
-  echo "  Options [2] & [3]: TWO-TERMINAL WORKFLOW (Standard ROS 2 style):"
-  echo "             Terminal 1 -> Run './run_race.sh sim'"
-  echo "             Terminal 2 -> Run './run_race.sh lidar'"
-  echo "------------------------------------------------------------------------------"
-  echo "  [1] race      ★ ALL-IN-ONE (Recommended): Sim + RViz + AI Controller (1-Click)"
-  echo "  [2] sim       - Terminal 1: Launch Simulator + RViz2 alone"
-  echo "  [3] lidar     - Terminal 2: Run Stable 10-Stage Adaptive AI Controller"
-  echo "  [4] qualifier - Terminal 2: Run Fast-Start Qualifier AI Mode (Q-T6 -> Q-T8)"
-  echo "  [5] gap       - Terminal 2: Run Version 1 Endurance AI Controller"
-  echo "  [6] bench     - Run Headless 10-Lap Physics Benchmark (Fast, No GUI)"
-  echo "  [7] map       - Switch Circuit Track (Choose from 12 official circuits)"
-  echo "  [8] guide     - Display 'Run, Reflect & Improve' Guide & Tuning Cheatsheet"
+  echo "  SINGLE-CAR MODES & TOOLS:"
+  echo "  [3] race      - All-in-One Single-Car Race: Sim + RViz2 + Adaptive LiDAR AI"
+  echo "  [4] sim       - Terminal 1: Launch Simulator + RViz2 alone"
+  echo "  [5] overtake  - Terminal 2: Run Main F3 Overtaking Controller"
+  echo "  [6] lidar     - Terminal 2: Run Stable 10-Stage Adaptive AI Controller"
+  echo "  [7] qualifier - Terminal 2: Run Fast-Start Qualifier AI Mode (Q-T6 -> Q-T8)"
+  echo "  [8] gap       - Terminal 2: Run Version 1 Endurance AI Controller"
+  echo "  [9] map       - Switch Circuit Track (Choose from 13 bundled circuits)"
+  echo " [10] bench     - Run Headless 10-Lap Physics Benchmark (Fast, No GUI)"
+  echo " [11] guide     - Display 'Run, Reflect & Improve' Guide & Tuning Cheatsheet"
   echo "=============================================================================="
-  read -r -p "Choose an option [1-8] (Default is 1: All-in-One Race): " choice
+  read -r -p "Choose an option [1-11] (Default is 1: 4-Car Dynamic Challenge): " choice
   case "$choice" in
-    ""|1) ACTION="race" ;;
-    2)    ACTION="sim" ;;
-    3)    ACTION="lidar" ;;
-    4)    ACTION="qualifier" ;;
-    5)    ACTION="gap" ;;
-    6)    ACTION="bench" ;;
-    7)    ACTION="map" ;;
-    8)    ACTION="guide" ;;
+    ""|1) ACTION="dynamic" ;;
+    2)    ACTION="static" ;;
+    3)    ACTION="race" ;;
+    4)    ACTION="sim" ;;
+    5)    ACTION="overtake" ;;
+    6)    ACTION="lidar" ;;
+    7)    ACTION="qualifier" ;;
+    8)    ACTION="gap" ;;
+    9)    ACTION="map" ;;
+    10)   ACTION="bench" ;;
+    11)   ACTION="guide" ;;
     *)    echo "❌ Invalid choice."; exit 1 ;;
   esac
 fi

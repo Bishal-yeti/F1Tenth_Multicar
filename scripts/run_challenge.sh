@@ -2,7 +2,7 @@
 # Runs one Final-Project challenge end-to-end in ROS 2 and records a rosbag.
 #   ./scripts/run_challenge.sh static  [bag_name] [gui:=true|false]
 #   ./scripts/run_challenge.sh dynamic [bag_name] [gui:=true|false]
-# The race stops by itself after 10 laps (lidar_race_node exits); the bag is then closed cleanly.
+# The race stops by itself after 10 laps (main_overtake_node exits); the bag is then closed cleanly.
 set -e
 MODE="${1:-static}"
 BAG="${2:-rosbags/final_project/f1tenth_run_$([ "$MODE" = static ] && echo 01 || echo 02)}"
@@ -12,7 +12,18 @@ OPP_MIN_SPEED="${OPP_MIN_SPEED:-2.5}"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
-source /opt/ros/humble/setup.bash
+if [ -z "$ROS_DISTRO" ]; then
+  for d in humble jazzy foxy galactic iron; do
+    if [ -f "/opt/ros/$d/setup.bash" ]; then
+      ROS_DISTRO="$d"
+      break
+    fi
+  done
+fi
+ROS_DISTRO="${ROS_DISTRO:-humble}"
+# shellcheck disable=SC1090
+source "/opt/ros/$ROS_DISTRO/setup.bash"
+# shellcheck disable=SC1091
 source install/setup.bash
 mkdir -p "$(dirname "$BAG")" data/final_project
 rm -rf "$BAG"
@@ -23,6 +34,8 @@ rm -f "$CSV_FILE"
 LAUNCH_ENV=()
 if [ "$GUI" = "false" ]; then
   LAUNCH_ENV+=(DISPLAY=)
+elif [ -d /mnt/wslg ] || grep -qi microsoft /proc/version 2>/dev/null; then
+  LAUNCH_ENV+=(LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe)
 fi
 
 # Use Python SIG_DFL wrapper so backgrounding in non-interactive bash does not mask SIGINT

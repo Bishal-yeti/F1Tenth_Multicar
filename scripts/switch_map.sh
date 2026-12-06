@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# F1Tenth One-Command Interactive Map Switcher (All 12 Bundled Maps!)
+# F1Tenth One-Command Interactive Map Switcher (All 13 Bundled Maps!)
 # Automatically updates sim.yaml with the verified starting pose & rebuilds!
 # Usage:
-#   ./scripts/switch_map.sh                 (Interactive menu)
-#   ./scripts/switch_map.sh Zandvoort_map   (Direct CLI switch)
+#   ./scripts/switch_map.sh                      (Interactive menu)
+#   ./scripts/switch_map.sh Sakhir_map_edited_01 (Direct CLI switch)
+#   ./scripts/switch_map.sh Zandvoort_map        (Direct CLI switch)
 # ==============================================================================
 set -e
 
@@ -46,7 +47,7 @@ if [ -n "$1" ]; then
   fi
 else
   echo "=============================================================================="
-  echo "  🗺️  F1TENTH TRACK SELECTOR — ALL 12 OFFICIAL MAPS INCLUDED"
+  echo "  🗺️  F1TENTH TRACK SELECTOR — ALL 13 BUNDLED MAPS INCLUDED"
   echo "=============================================================================="
   i=1
   for entry in "${MAPS[@]}"; do
@@ -66,12 +67,12 @@ fi
 
 IFS='|' read -r MAP_NAME SX SY STHETA DESC <<< "$SELECTED"
 
-python3 - "$SIM_YAML" "$REPO_DIR/src/f1tenth_gym_ros/maps/$MAP_NAME" "$SX" "$SY" "$STHETA" "$REPO_DIR/src/f1tenth_gym_ros/launch/gym_bridge.rviz" "$MAP_NAME" << 'EOF'
+python3 - "$SIM_YAML" "$SX" "$SY" "$STHETA" "$REPO_DIR/src/f1tenth_gym_ros/launch/gym_bridge.rviz" "$MAP_NAME" << 'EOF'
 import sys, re, os
-yaml_path, full_map_path, sx, sy, stheta, rviz_path, map_name = sys.argv[1:8]
+yaml_path, sx, sy, stheta, rviz_path, map_name = sys.argv[1:7]
 with open(yaml_path, "r") as f:
     txt = f.read()
-txt = re.sub(r"map_path:.*", f"map_path: '{full_map_path}'", txt)
+txt = re.sub(r"map_path:.*", f"map_path: '{map_name}'", txt)
 txt = re.sub(r"^\s*sx:.*$", f"    sx: {sx}", txt, flags=re.MULTILINE)
 txt = re.sub(r"^\s*sy:.*$", f"    sy: {sy}", txt, flags=re.MULTILINE)
 txt = re.sub(r"^\s*stheta:.*$", f"    stheta: {stheta}", txt, flags=re.MULTILINE)
@@ -99,14 +100,22 @@ if os.path.exists(rviz_path):
         f.write(rtxt)
 EOF
 
-echo "✅ Updated sim.yaml -> Map: $REPO_DIR/src/f1tenth_gym_ros/maps/$MAP_NAME | Pose: (sx=$SX, sy=$SY, stheta=$STHETA)"
+echo "✅ Updated sim.yaml -> Portable Map: '$MAP_NAME' | Pose: (sx=$SX, sy=$SY, stheta=$STHETA)"
 
 # Rebuild f1tenth_gym_ros so installed config/sim.yaml is updated
+if [ -z "$ROS_DISTRO" ]; then
+  for d in humble jazzy foxy galactic iron; do
+    if [ -f "/opt/ros/$d/setup.bash" ]; then
+      ROS_DISTRO="$d"
+      break
+    fi
+  done
+fi
 ROS_DISTRO="${ROS_DISTRO:-humble}"
 if [ -f "/opt/ros/$ROS_DISTRO/setup.bash" ]; then
   # shellcheck disable=SC1090
   source "/opt/ros/$ROS_DISTRO/setup.bash"
   (cd "$REPO_DIR" && colcon build --symlink-install --packages-select f1tenth_gym_ros >/dev/null)
   echo "✅ Rebuilt f1tenth_gym_ros. Ready to race on $MAP_NAME!"
-  echo "👉 Launch with: ./run_race.sh race (or Terminal 1: ./run_race.sh sim & Terminal 2: ./run_race.sh lidar)"
+  echo "👉 Launch with: ./run_race.sh dynamic (or ./run_race.sh static / ./run_race.sh race)"
 fi

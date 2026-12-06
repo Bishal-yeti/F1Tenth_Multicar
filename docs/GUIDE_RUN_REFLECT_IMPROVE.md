@@ -8,7 +8,7 @@ Welcome to the **Zero-Search, Step-by-Step Engineering Guide** for the F1TENTH A
 
 | Step / Category | Shortcut Command (`./run_race.sh`) | Equivalent Native ROS 2 / Linux Command | Description |
 | :--- | :--- | :--- | :--- |
-| **1. Clone & Enter Repo** | `git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git && cd F1Tenth-Repository` | *(Same)* | Downloads repository with all 12 maps & 3 controllers |
+| **1. Clone & Enter Repo** | `git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git && cd F1Tenth_Multicar` | *(Same)* | Downloads repository with all 13 bundled maps & 3 controllers |
 | **2. Automated Install & Build** | `./setup_f1tenth.sh` | `source /opt/ros/humble/setup.bash && colcon build --symlink-install` | Auto-installs ROS 2, `f1tenth_gym`, configures `sim.yaml`, patches WSL2 RViz shader & builds |
 | **3. All-in-One Race (1 Terminal)** | **`./run_race.sh race`** *(or `./run_race.sh`)* | `ros2 launch f1tenth_gym_ros race_launch.py controller:=lidar` | **Launches Simulator + RViz2 + Adaptive LiDAR AI + Live GUI Window in 1 command** |
 | **3b. All-in-One (Qualifier AI)** | — | `ros2 launch f1tenth_gym_ros race_launch.py controller:=qualifier` | Launches Simulator + RViz2 + Fast-Start Qualifier AI (`Q-T6` $\rightarrow$ `Q-T8`) in 1 command |
@@ -20,7 +20,7 @@ Welcome to the **Zero-Search, Step-by-Step Engineering Guide** for the F1TENTH A
 | **5d. Terminal 2: Endurance AI (V1)** | `./run_race.sh gap` | `ros2 run controllers gap_node` | Runs Version 1 constant-trim Endurance Champion (`v1.0-stable`) |
 | **6. Switch Track (12 Circuits)** | `./run_race.sh map` *(or `./scripts/switch_map.sh`)* | `./scripts/switch_map.sh Sakhir_map` *(or `Zandvoort_map`, `Catalunya_map`, etc.)* | Switches active map in `sim.yaml`, sets verified safe start pose `(sx, sy, stheta)` & rebuilds |
 | **7. Headless 10-Lap Benchmark** | `./run_race.sh bench` | `python3 scripts/benchmark_sakhir_lidar.py` | Runs 10-lap RK4 physics benchmark in ~15s without RViz2 and writes CSV logs |
-| **8. View Tuning & Reflection Guide** | `./run_race.sh guide` | `less GUIDE_RUN_REFLECT_IMPROVE.md` | Opens this Run, Reflect & Improve tuning manual in terminal |
+| **8. View Tuning & Reflection Guide** | `./run_race.sh guide` | `less docs/GUIDE_RUN_REFLECT_IMPROVE.md` | Opens this Run, Reflect & Improve tuning manual in terminal |
 | **9. Monitor Live ROS 2 Topics** | — | `ros2 topic echo /lap_count` \| `/lap_time` \| `/best_lap_time` \| `/race_telemetry` | Streams live lap counter, lap timer, fastest lap, or summary telemetry in terminal |
 | **10. Manual Keyboard Driving** | — | `ros2 run teleop_twist_keyboard teleop_twist_keyboard` | Manual keyboard control (`i`=forward, `u`=left, `o`=right, `k`=stop) |
 
@@ -42,7 +42,7 @@ Welcome to the **Zero-Search, Step-by-Step Engineering Guide** for the F1TENTH A
    - [B. Parameter Code Map (Exact Files & Line Numbers)](#b-parameter-code-map-exact-files--line-numbers)
    - [C. How to Create Custom Pace Trims](#c-how-to-create-custom-pace-trims)
    - [D. Headless Physics Benchmarking (10x Faster Tuning)](#d-headless-physics-benchmarking-10x-faster-tuning)
-   - [E. Racing on All 12 Bundled F1Tenth Circuits](#e-racing-on-all-12-bundled-f1tenth-circuits)
+   - [E. Racing on All 13 Bundled F1Tenth Circuits](#e-racing-on-all-12-bundled-f1tenth-circuits)
 
 ---
 
@@ -55,8 +55,8 @@ If you are on a fresh PC or on Windows (using Ubuntu 22.04 in WSL2):
 ```bash
 # 1. Open your Ubuntu / WSL2 terminal
 # 2. Clone the repository
-git clone https://github.com/Bishal-yeti/F1Tenth-Repository.git
-cd F1Tenth-Repository
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git
+cd F1Tenth_Multicar
 
 # 3. Run the automated installer (installs ROS 2 Humble, f1tenth_gym, Python libraries & builds packages)
 ./setup_f1tenth.sh
@@ -112,7 +112,7 @@ If you prefer separate terminals to monitor simulator and controller logs indepe
 ║      autonomous controller to publish steering and speed commands.           ║
 ║                                                                              ║
 ║  👉 STEP 2: OPEN A SECOND TERMINAL WINDOW (OR SPLIT PANE) AND RUN:           ║
-║         cd F1Tenth-Repository                                                ║
+║         cd F1Tenth_Multicar                                                ║
 ║         ./run_race.sh lidar      # Stable 10-Stage Adaptive AI (Recommended) ║
 ║      OR:                                                                     ║
 ║         ./run_race.sh qualifier  # Fast-Start Qualifier AI (Q-T6->Q-T8)      ║
@@ -185,8 +185,8 @@ When running `lidar_race_node` or `qualifier_node`, the Tkinter dashboard displa
 ### B. CSV Logs & Metric Reference Table
 
 Every run automatically writes full telemetry to CSV files in the repository root:
-- [`data/lap_times_sakhir_v2_fast.csv`](data/lap_times_sakhir_v2_fast.csv): Comprehensive 12-column telemetry log.
-- [`data/lap_time_gains_sakhir.csv`](data/lap_time_gains_sakhir.csv): Time-gains and trim parameters log.
+- [`data/lap_times_sakhir_v2_fast.csv`](../data/lap_times_sakhir_v2_fast.csv): Comprehensive 12-column telemetry log.
+- [`data/lap_time_gains_sakhir.csv`](../data/lap_time_gains_sakhir.csv): Time-gains and trim parameters log.
 
 #### What Each Column Means:
 | Column Header | Unit | Meaning | Ideal Value |
@@ -225,13 +225,13 @@ Want to make the car faster, smoother, or adapt it to a new track? Use the decis
 
 | Symptom / Behavior | Root Cause | Exact Parameter to Adjust | Where to Find It |
 | :--- | :--- | :--- | :--- |
-| **Car hits outside wall on corner entry** *(Overshooting / Understeer)* | Braking initiates too late, or lateral grip limit is set too high | 1. Increase `brake_entry_gain` (e.g. `0.15` $\rightarrow$ `0.18`)<br>2. Increase `safety_margin` (e.g. `1.60` $\rightarrow$ `1.80`)<br>3. Lower `min_speed` (e.g. `4.2` $\rightarrow$ `3.8`) | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
-| **Car clips inside barrier in chicanes** *(Apex clipping)* | Disparity extender safety width is narrower than actual chassis envelope | 1. Increase `car_width_safety` (e.g. `0.35` $\rightarrow$ `0.38`)<br>2. Ensure `inside_width_scale = 1.0` (symmetrical) | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
-| **Car oscillates / snakes on straightaways** *(High-speed hunting)* | Micro-steering corrections throttle velocity or derivative gain is undamped | 1. Increase `deadband_rad` (e.g. `0.038` $\rightarrow$ `0.045 rad` / $2.5^\circ$)<br>2. Increase `steer_smoothing` (e.g. `0.10` $\rightarrow$ `0.15`) | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
-| **Car turns backward or gets confused in 180° hairpins** | LiDAR FOV is seeing straightaways *behind* the front axle | 1. Ensure `fov_angle_deg = 140.0` ($\pm 70^\circ$, never $270^\circ$)<br>2. Keep `use_weighted_center = 0.08` | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
-| **Car does not reach top speed on straightaways** *(DRS not firing)* | DRS activation thresholds are too strict for track straight length | 1. Lower `self.prev_front` threshold (e.g. `16.0` $\rightarrow$ `14.0`)<br>2. Lower `raw_front_p40` threshold (e.g. `18.5` $\rightarrow$ `17.0`) | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`step()`) |
-| **Car triggers mid-lap downshift too frequently** | Safety threshold `0.48m` is triggered by normal close curb passes | 1. Adjust downshift threshold in `check_mid_lap_safety` (`0.48` $\rightarrow$ `0.45`)<br>2. Check for sensor noise | [`lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) (`check_mid_lap_safety`) |
-| **RViz shows `Status: Warn: No map received` or map surface is blank** | 1. `use_sim_time: True` frozen with no clock<br>2. Mesa/WSL2 OpenGL GLSL 120 shader linking conflict | 1. Ensure `use_sim_time: False` in `race_launch.py`<br>2. The automated shader patch in `setup_f1tenth.sh` explicitly binds texture units with `GL_ARB_shading_language_420pack` | Handled automatically by [`setup_f1tenth.sh`](setup_f1tenth.sh) and [`race_launch.py`](src/f1tenth_gym_ros/launch/race_launch.py) |
+| **Car hits outside wall on corner entry** *(Overshooting / Understeer)* | Braking initiates too late, or lateral grip limit is set too high | 1. Increase `brake_entry_gain` (e.g. `0.15` $\rightarrow$ `0.18`)<br>2. Increase `safety_margin` (e.g. `1.60` $\rightarrow$ `1.80`)<br>3. Lower `min_speed` (e.g. `4.2` $\rightarrow$ `3.8`) | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
+| **Car clips inside barrier in chicanes** *(Apex clipping)* | Disparity extender safety width is narrower than actual chassis envelope | 1. Increase `car_width_safety` (e.g. `0.35` $\rightarrow$ `0.38`)<br>2. Ensure `inside_width_scale = 1.0` (symmetrical) | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
+| **Car oscillates / snakes on straightaways** *(High-speed hunting)* | Micro-steering corrections throttle velocity or derivative gain is undamped | 1. Increase `deadband_rad` (e.g. `0.038` $\rightarrow$ `0.045 rad` / $2.5^\circ$)<br>2. Increase `steer_smoothing` (e.g. `0.10` $\rightarrow$ `0.15`) | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
+| **Car turns backward or gets confused in 180° hairpins** | LiDAR FOV is seeing straightaways *behind* the front axle | 1. Ensure `fov_angle_deg = 140.0` ($\pm 70^\circ$, never $270^\circ$)<br>2. Keep `use_weighted_center = 0.08` | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`DEFAULTS_V2`) |
+| **Car does not reach top speed on straightaways** *(DRS not firing)* | DRS activation thresholds are too strict for track straight length | 1. Lower `self.prev_front` threshold (e.g. `16.0` $\rightarrow$ `14.0`)<br>2. Lower `raw_front_p40` threshold (e.g. `18.5` $\rightarrow$ `17.0`) | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`step()`) |
+| **Car triggers mid-lap downshift too frequently** | Safety threshold `0.48m` is triggered by normal close curb passes | 1. Adjust downshift threshold in `check_mid_lap_safety` (`0.48` $\rightarrow$ `0.45`)<br>2. Check for sensor noise | [`lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) (`check_mid_lap_safety`) |
+| **RViz shows `Status: Warn: No map received` or map surface is blank** | 1. `use_sim_time: True` frozen with no clock<br>2. Mesa/WSL2 OpenGL GLSL 120 shader linking conflict | 1. Ensure `use_sim_time: False` in `race_launch.py`<br>2. The automated shader patch in `setup_f1tenth.sh` explicitly binds texture units with `GL_ARB_shading_language_420pack` | Handled automatically by [`setup_f1tenth.sh`](../setup_f1tenth.sh) and [`race_launch.py`](../src/f1tenth_gym_ros/launch/race_launch.py) |
 
 ---
 
@@ -239,20 +239,20 @@ Want to make the car faster, smoother, or adapt it to a new track? Use the decis
 
 | Parameter | Default | File Path | Role |
 | :--- | :---: | :--- | :--- |
-| `fov_angle_deg` | `140.0` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Forward perception cone. Eliminates rear-straight false gaps in $180^\circ$ hairpins. |
-| `car_width_safety` | `0.35` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Virtual chassis width for disparity extension ($> 0.31\text{ m}$ physical car). |
-| `bubble_radius` | `0.52` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Dynamic zeroing bubble around closest obstacle point. |
-| `brake_entry_gain` | `0.15` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Closing-rate dynamic trail-braking multiplier: $d_{\text{dyn}} = d_0 + k_{\text{entry}}\,\Delta d \cdot v$. |
-| `deadband_rad` | `0.038` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Straightaway steering deadband ($2.18^\circ$) on lateral acceleration calculation. |
-| `steer_gain` | `0.76` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Proportional steering gain scheduled with vehicle speed. |
-| `steer_deriv_gain` | `0.15` | [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py) | Derivative steering damping gain on deduplicated LiDAR scans. |
-| `gate_radius` | `5.0` | [`src/controllers/controllers/lidar_race_node.py`](src/controllers/controllers/lidar_race_node.py) | Radius of start/finish detection gate (covers full track corridor width). |
+| `fov_angle_deg` | `140.0` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Forward perception cone. Eliminates rear-straight false gaps in $180^\circ$ hairpins. |
+| `car_width_safety` | `0.35` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Virtual chassis width for disparity extension ($> 0.31\text{ m}$ physical car). |
+| `bubble_radius` | `0.52` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Dynamic zeroing bubble around closest obstacle point. |
+| `brake_entry_gain` | `0.15` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Closing-rate dynamic trail-braking multiplier: $d_{\text{dyn}} = d_0 + k_{\text{entry}}\,\Delta d \cdot v$. |
+| `deadband_rad` | `0.038` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Straightaway steering deadband ($2.18^\circ$) on lateral acceleration calculation. |
+| `steer_gain` | `0.76` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Proportional steering gain scheduled with vehicle speed. |
+| `steer_deriv_gain` | `0.15` | [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py) | Derivative steering damping gain on deduplicated LiDAR scans. |
+| `gate_radius` | `5.0` | [`src/controllers/controllers/lidar_race_node.py`](../src/controllers/controllers/lidar_race_node.py) | Radius of start/finish detection gate (covers full track corridor width). |
 
 ---
 
 ### C. How to Create Custom Pace Trims
 
-In [`src/controllers/controllers/lidar_race_core.py`](src/controllers/controllers/lidar_race_core.py), locate `PACE_TRIMS`:
+In [`src/controllers/controllers/lidar_race_core.py`](../src/controllers/controllers/lidar_race_core.py), locate `PACE_TRIMS`:
 
 ```python
 PACE_TRIMS = [
@@ -293,9 +293,9 @@ python3 scripts/benchmark_sakhir_lidar.py
 
 ---
 
-### E. Racing on All 12 Bundled F1Tenth Circuits
+### E. Racing on All 13 Bundled F1Tenth Circuits
 
-You can switch to any of the 12 bundled circuits with one command:
+You can switch to any of the 13 bundled circuits with one command:
 
 ```bash
 ./scripts/switch_map.sh

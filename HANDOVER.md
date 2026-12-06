@@ -1,10 +1,10 @@
-# F1Tenth Final Project — Fresh-PC Installation & Continuation Handover (`Sakhir_map_edited_01`)
+# F1Tenth_Multicar — Fresh-PC Installation & Execution Handover (`Sakhir_map_edited_01`)
 
-> **Target GitHub Repository**: `https://github.com/Bishal-yeti/F1Tenth_Final_Project.git`  
+> **GitHub Repository**: `https://github.com/Bishal-yeti/F1Tenth_Multicar.git`  
 > **ROS 2 Target**: ROS 2 Humble on Ubuntu 22.04 LTS *(native Linux or Windows 11 WSL2)*  
-> **Verified State Date**: `2026-11-30`
+> **Verified State Date**: `2026-11-30` *(installer & docs re-verified end-to-end)*
 
-This guide lets you clone the complete working project onto another PC, install the entire ROS 2 + `f1tenth_gym` environment cleanly from scratch, verify that everything builds and runs, and immediately finish the remaining live ROS 2 recordings and evidence videos.
+This guide lets you clone **`F1Tenth_Multicar`** onto any fresh Ubuntu / WSL2 PC, install the complete ROS 2 + `f1tenth_gym` environment cleanly in one command, verify that everything builds and runs, launch the 4-car challenges in RViz2, and re-record live ROS 2 rosbags or re-render evidence videos at any time.
 
 ---
 
@@ -67,8 +67,8 @@ This guide lets you clone the complete working project onto another PC, install 
 Inside Ubuntu 22.04 / WSL2 terminal:
 ```bash
 cd ~
-git clone https://github.com/Bishal-yeti/F1Tenth_Final_Project.git
-cd F1Tenth_Final_Project
+git clone https://github.com/Bishal-yeti/F1Tenth_Multicar.git
+cd F1Tenth_Multicar
 chmod +x setup_f1tenth.sh run_race.sh scripts/*.sh
 ```
 
@@ -84,14 +84,14 @@ What `./setup_f1tenth.sh` does automatically in 6 stages:
 1. **Installs ROS 2 (`humble` on Ubuntu 22.04)** if `/opt/ros/$ROS_DISTRO/setup.bash` is missing.
 2. **Installs all required APT dependencies**: `rviz2`, `ackermann-msgs`, `nav2-map-server`, `nav2-lifecycle-manager`, `xacro`, `robot-state-publisher`, `teleop-twist-keyboard`, `tf-transformations`, `rosbag2-compression-zstd`, `python3-colcon-common-extensions`, `python3-pip`, `python3-tk`, and `ffmpeg`.
 3. **Installs pinned Python scientific stack & `f1tenth_gym`**: `gym==0.19.0`, `numpy==1.22.0`, `scipy<1.12.0`, `numba>=0.55.2`, `Pillow`, `PyYAML`, `pyglet<1.5`, `pyopengl`, `transforms3d`, `shapely`, `matplotlib`, plus editable clone of `f1tenth/f1tenth_gym` at `~/f1tenth_gym`.
-4. **Configures `sim.yaml` & removes `python3-coverage` conflict**, then applies the universal single-sampler GLSL 1.20 RViz2 Map shader patch (prevents black map textures in WSL2 / Mesa OpenGL) and adds ROS 2 + `llvmpipe` exports to `~/.bashrc`.
+4. **Verifies portable `sim.yaml` (`map_path: 'Sakhir_map_edited_01'`) & removes `python3-coverage` conflict**, then applies the universal single-sampler GLSL 1.20 RViz2 Map shader patch (prevents black map textures in WSL2 / Mesa OpenGL) and adds ROS 2 + `llvmpipe` exports to `~/.bashrc`.
 5. **Clean builds the ROS 2 workspace** (`rm -rf build/ install/ log/ && colcon build --symlink-install`).
-6. **Runs an automated Python smoke check** verifying `f110_gym`, all controllers (`main_overtake_node`, `lidar_race_node`, `qualifier_node`, `gap_node`), `telemetry_gui`, and the active map path.
+6. **Runs an automated end-to-end smoke check** verifying `f110_gym` RK4 physics + a live `MainOvertakeCore.step()` tick (`0` collisions), all controllers (`main_overtake_node`, `lidar_race_node`, `qualifier_node`, `gap_node`), `telemetry_gui`, `ffmpeg`, and all 13 bundled maps.
 
 When done, load the environment in your current shell:
 ```bash
 source ~/.bashrc
-source ~/F1Tenth_Final_Project/install/setup.bash
+source ~/F1Tenth_Multicar/install/setup.bash
 ```
 
 ---
@@ -173,7 +173,7 @@ source ~/.bashrc
 
 #### 5. Build the Workspace & Verify Imports
 ```bash
-cd ~/F1Tenth_Final_Project
+cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash
 sudo rosdep init || true
 rosdep update
@@ -192,7 +192,7 @@ All physics, spawns, URDF RViz2 settings, and `F3` overtaking gains are already 
 
 ### Step 1 — Quick Visual Check in RViz2
 ```bash
-cd ~/F1Tenth_Final_Project
+cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash && source install/setup.bash
 
 # Inspect Challenge 2 (4 URDF racecars @ 5m spacing from original spawn, ego at rear)
@@ -207,7 +207,7 @@ Confirm in RViz2:
 Run Challenge 1 (`f1tenth_run_01`) and Challenge 2 (`f1tenth_run_02`). Each command launches ROS 2 + controllers, records all topics with `zstd` compression, stops cleanly after Lap 10, and prints `ros2 bag info`:
 
 ```bash
-cd ~/F1Tenth_Final_Project
+cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash && source install/setup.bash
 
 # Challenge 1 — Static Obstacles (pass 'true' for RViz GUI, or 'false' for headless faster execution)
@@ -234,7 +234,7 @@ ros2 bag play rosbags/final_project/f1tenth_run_02 --rate 0.5
 You do **not** need to re-run the headless simulator unless you change controller parameters; `data/final_project/static.pkl` and `data/final_project/dynamic.pkl` are already included in the repository:
 
 ```bash
-cd ~/F1Tenth_Final_Project
+cd ~/F1Tenth_Multicar
 python3 scripts/render_video.py data/final_project/static.pkl  videos/final_project_challenge1_static.mp4
 python3 scripts/render_video.py data/final_project/dynamic.pkl videos/final_project_challenge2_dynamic.mp4
 
@@ -281,5 +281,5 @@ After completing Steps 2–3 on the new PC:
 - **URDF cars don't show in RViz2**: Verify `gym_bridge.rviz` keeps `Durability Policy: Transient Local` on `RobotModel`, `OPP-RobotModel`, `OPP2-RobotModel`, and `OPP3-RobotModel` (`robot_state_publisher` publishes robot descriptions once with transient-local durability).
 - **RViz2 map area is solid black (WSL2 / Intel / AMD)**: Ensure `LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe` is exported or launch via `./run_race.sh static` / `./run_race.sh dynamic` (which calls `ensure_rviz_map_ready`).
 - **`ros2 bag info` / `play` fails on `.db3.zstd`**: Install `sudo apt install -y ros-humble-rosbag2-compression-zstd`.
-- **Map not found after cloning to a new username/directory**: Either run `./setup_f1tenth.sh` (rewrites `sim.yaml` `map_path`) or launch via `challenge_launch.py` / `gym_bridge_launch.py` (resolves `map_path` relative to `f1tenth_gym_ros/maps`).
+- **Map not found after cloning to a new username/directory**: `sim.yaml` already uses a portable map name (`map_path: 'Sakhir_map_edited_01'`), which `challenge_launch.py`, `gym_bridge_launch.py`, and `gym_bridge.py` resolve relative to `f1tenth_gym_ros/maps`. Run `./setup_f1tenth.sh` (or `./scripts/switch_map.sh Sakhir_map_edited_01`) if you ever need to re-verify or rebuild.
 - **`colcon build` fails with `coverage` / `pytest` error**: Run `sudo apt purge -y python3-coverage && python3 -m pip uninstall -y coverage`.

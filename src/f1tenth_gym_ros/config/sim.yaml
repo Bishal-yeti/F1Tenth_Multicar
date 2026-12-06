@@ -42,7 +42,7 @@ bridge:
     scan_beams: 1080
 
     # map parameters (portable map name — automatically resolved for ANY Linux username!)
-    # Use `./switch_map.sh` to switch between all 12 bundled maps automatically.
+    # Use `./scripts/switch_map.sh` to switch between all 13 bundled maps automatically.
     map_path: 'Sakhir_map_edited_01'
     map_img_ext: '.png'
 

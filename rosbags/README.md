@@ -16,7 +16,7 @@ This directory contains compressed ROS 2 Humble rosbags (`zstd`) recorded from l
 | `rosbags/final_project/f1tenth_run_02` *(local, gitignored)* | **Final Project Challenge 2 — Dynamic Obstacles** (`Sakhir_map_edited_01`, 4 URDF robots @ 5 m spacing, `main_overtake_node` + 3× `lidar_race_node`, 10 laps, `0` collisions, best `65.080 s`) | SQLite3 + `zstd` (`44` splits, `1.1 GiB`) | `967.89 s`, `2,070,209` msgs | `/scan`, `/opp_scan{,2,3}`, `/drive`, `/opp_drive{,2,3}`, `/ego_racecar/odom`, `/opp_racecar{,2,3}/odom`, `/ego` & `/opp{,2,3}_robot_description`, `/lap_count`, `/lap_time`, `/best_lap_time`, `/tf` *(re-record: `./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true`)* |
 | [`rosbags/sakhir_gp_10_laps/`](sakhir_gp_10_laps/) | Baseline `Sakhir_map` 10-lap run (`0` collisions) | SQLite3 + `zstd` (7 splits, `158.3 MiB`) | `410.62 s`, `290,893` msgs | `/scan`, `/drive`, `/ego_racecar/odom`, `/lap_hud_markers`, `/tf` |
 
-> **Why are `rosbags/final_project/f1tenth_run_*` gitignored?** Multi-agent `ros2 bag record -a` archives exceed 1 GB uncompressed/split; ignoring them keeps `F1Tenth_Final_Project` fast to clone on a new PC. Record them locally with `./scripts/run_challenge.sh` (see [`HANDOVER.md`](../HANDOVER.md)).
+> **Why are `rosbags/final_project/f1tenth_run_*` gitignored?** Multi-agent `ros2 bag record -a` archives exceed 1 GB uncompressed/split; ignoring them keeps `F1Tenth_Multicar` fast to clone on a new PC. Record them locally with `./scripts/run_challenge.sh` (see [`HANDOVER.md`](../HANDOVER.md)).
 
 ---
 
@@ -27,7 +27,7 @@ This directory contains compressed ROS 2 Humble rosbags (`zstd`) recorded from l
 Source ROS 2 Humble and the workspace before running any `ros2 bag` command:
 
 ```bash
-cd ~/F1Tenth-Repository
+cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash
 source install/setup.bash
 ```

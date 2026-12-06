@@ -86,7 +86,7 @@ else
 fi
 
 # 4. Install f1tenth_gym & exact verified Python dependencies if missing
-if python3 -c "import f110_gym, gym, numpy, scipy, numba, PIL, yaml, transforms3d" >/dev/null 2>&1; then
+if python3 -c "import f110_gym, gym, numpy, scipy, numba, PIL, yaml, transforms3d, shapely, matplotlib" >/dev/null 2>&1; then
   echo "[3/6] ✅ f1tenth_gym & all Python dependencies are already installed."
 else
   echo "[3/6] Installing f1tenth_gym & verified Python scientific dependencies..."
@@ -110,23 +110,27 @@ else
   (cd "$HOME/f1tenth_gym" && python3 -m pip install $PIP_EXTRA -e . --no-build-isolation --no-deps)
 fi
 
-# 5. Automatically update sim.yaml with THIS PC's exact username & map path
-echo "[4/6] Auto-configuring sim.yaml for user '$USER' at '$REPO_DIR'..."
+# 5. Verify sim.yaml uses a valid portable map name (works for ANY Linux username)
+echo "[4/6] Verifying portable map configuration in sim.yaml for user '$USER'..."
 python3 - "$SIM_YAML" "$REPO_DIR" << 'EOF'
 import os, re, sys
 sim_yaml, repo_dir = sys.argv[1], sys.argv[2]
 with open(sim_yaml, "r") as f:
     txt = f.read()
 m = re.search(r"map_path:\s*['\"]?([^'\"\n]+)['\"]?", txt)
-map_name = os.path.basename(m.group(1).strip().rstrip("/")) if m else "Sakhir_map"
+raw_val = m.group(1).strip().rstrip("/") if m else "Sakhir_map_edited_01"
+map_name = os.path.basename(raw_val)
 local_map_path = os.path.join(repo_dir, "src", "f1tenth_gym_ros", "maps", map_name)
 if not os.path.exists(local_map_path + ".yaml"):
-    map_name = "Sakhir_map"
+    map_name = "Sakhir_map_edited_01"
     local_map_path = os.path.join(repo_dir, "src", "f1tenth_gym_ros", "maps", map_name)
-txt = re.sub(r"map_path:.*", f"map_path: '{local_map_path}'", txt)
-with open(sim_yaml, "w") as f:
-    f.write(txt)
-print(f"      ✅ sim.yaml map_path set automatically to: {local_map_path}")
+if raw_val != map_name:
+    txt = re.sub(r"map_path:.*", f"map_path: '{map_name}'", txt)
+    with open(sim_yaml, "w") as f:
+        f.write(txt)
+    print(f"      ✅ sim.yaml normalized to portable map_path: '{map_name}'")
+else:
+    print(f"      ✅ sim.yaml portable map_path verified: '{map_name}' -> {local_map_path}.yaml")
 EOF
 
 # Remove conflicting python3-coverage (prevents colcon/ament_python errors)
@@ -167,8 +171,8 @@ EOF"
   fi
 fi
 
-# 6. Clean build the ROS 2 workspace (f1tenth_gym_ros + controllers + path_planning + 12 maps)
-echo "[5/6] Compiling ROS 2 workspace (f1tenth_gym_ros + controllers + all 12 maps)..."
+# 6. Clean build the ROS 2 workspace (f1tenth_gym_ros + controllers + all 13 bundled maps)
+echo "[5/6] Compiling ROS 2 workspace (f1tenth_gym_ros + controllers + all 13 bundled maps)..."
 # shellcheck disable=SC1090
 source "/opt/ros/$ROS_DISTRO/setup.bash"
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
@@ -195,42 +199,60 @@ echo "[6/6] Running automated end-to-end verification checks..."
 # shellcheck disable=SC1091
 source "$REPO_DIR/install/setup.bash"
 python3 - "$SIM_YAML" << 'EOF'
-import os, yaml
-import f110_gym, gym
+import os, shutil, sys, yaml
+import f110_gym, gym, numpy, scipy, numba, PIL, transforms3d, shapely, matplotlib
 from controllers.lidar_race_core import RealLidarRaceCore
 from controllers.main_overtake_core import MainOvertakeCore
 from controllers.qualifier_core import QualifierLidarCore
 from controllers.telemetry_gui import RaceTelemetryGUI
 from ament_index_python.packages import get_package_share_directory
 
-with open(os.sys.argv[1]) as f:
+with open(sys.argv[1]) as f:
     conf = yaml.safe_load(f)["bridge"]["ros__parameters"]
+share_dir = get_package_share_directory("f1tenth_gym_ros")
+share_maps = os.path.join(share_dir, "maps")
 mp = conf["map_path"]
-assert os.path.exists(mp + ".yaml"), f"Missing map yaml: {mp}.yaml"
-assert os.path.exists(mp + conf["map_img_ext"]), f"Missing map image: {mp}{conf['map_img_ext']}"
-share_maps = os.path.join(get_package_share_directory("f1tenth_gym_ros"), "maps")
+resolved_mp = mp if os.path.isabs(mp) else os.path.join(share_maps, mp)
+assert os.path.exists(resolved_mp + ".yaml"), f"Missing map yaml: {resolved_mp}.yaml"
+assert os.path.exists(resolved_mp + conf["map_img_ext"]), f"Missing map image: {resolved_mp}{conf['map_img_ext']}"
+assert shutil.which("ffmpeg"), "ffmpeg not found in PATH"
 map_count = len([x for x in os.listdir(share_maps) if x.endswith(".yaml")])
-print(f"      ✅ Active Map Verified : {mp} ({map_count} official tracks installed)")
+assert map_count >= 13, f"Expected at least 13 bundled maps, found {map_count}"
+
+# Quick 1-tick physics + controller smoke check (catches Numba/NumPy or map-loading errors)
+env = gym.make("f110_gym:f110-v0", map=resolved_mp, map_ext=conf["map_img_ext"], num_agents=1)
+obs, _, _, _ = env.reset(numpy.array([[float(conf["sx"]), float(conf["sy"]), float(conf["stheta"])]]))
+core = MainOvertakeCore()
+scan_fov = float(conf.get("scan_fov", 4.7))
+scan_beams = int(conf.get("scan_beams", 1080))
+steer, speed = core.step(obs["scans"][0], -scan_fov / 2.0, scan_fov / (scan_beams - 1), current_vel=0.0)
+obs, _, _, _ = env.step(numpy.array([[steer, speed]]))
+assert obs["collisions"][0] == 0.0, "Unexpected collision on initial smoke-test tick"
+
+print(f"      ✅ Active Map Verified : {mp} -> {resolved_mp}.yaml ({map_count} tracks installed)")
+print("      ✅ Physics & AI Tick   : f110_gym RK4 step + MainOvertakeCore OK (0 collisions)")
 print("      ✅ Controllers Verified: main_overtake_node, lidar_race_node, qualifier_node, gap_node, telemetry_gui")
+print("      ✅ Media Tools Verified: ffmpeg + matplotlib + shapely + transforms3d")
 EOF
 
 echo ""
 echo "=============================================================================="
 echo "  ✅ ALL CHECKS PASSED — READY TO RACE ON THIS PC ($USER)!"
 echo "=============================================================================="
-echo "  [FINAL PROJECT CHALLENGES]"
+echo "  [FINAL PROJECT CHALLENGES — 4-CAR ZERO-CRASH SUITE]"
 echo "     ./run_race.sh static    # Challenge 1: Static Obstacles (Sakhir_map_edited_01)"
-echo "     ./run_race.sh dynamic   # Challenge 2: Dynamic 3-Car Overtaking @ 5m Spacing"
-echo "     See HANDOVER.md for full continuation, rosbag, and video instructions."
+echo "     ./run_race.sh dynamic   # Challenge 2: Dynamic 4-Car Race (1 Ego + 3 Opponents @ 5m)"
+echo "     ./scripts/run_challenge.sh dynamic  # Full 10-lap live ROS 2 run + rosbag recording"
+echo "     See HANDOVER.md and docs/FINAL_PROJECT.md for full results, rosbags, and videos."
 echo ""
 echo "  [OPTION A] ONE COMMAND (Sim + RViz + AI Controller in 1 Window):"
-echo "     ./run_race.sh race      (or just './run_race.sh' and press Enter!)"
+echo "     ./run_race.sh race      (or just './run_race.sh' and choose an option!)"
 echo ""
 echo "  [OPTION B] TWO TERMINALS (Standard ROS 2 style):"
 echo "     Terminal 1 (Simulator + RViz2) : ./run_race.sh sim"
 echo "     Terminal 2 (Stable 10-Lap AI)  : ./run_race.sh lidar"
 echo "     Terminal 2 (Fast Qualifier AI) : ./run_race.sh qualifier"
 echo ""
-echo "  Switch Between All 12 Circuits   : ./scripts/switch_map.sh"
+echo "  Switch Between All 13 Circuits   : ./scripts/switch_map.sh"
 echo "  Step-by-Step Reflection & Tuning : ./run_race.sh guide"
 echo "=============================================================================="
