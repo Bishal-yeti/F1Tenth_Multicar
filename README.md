@@ -66,7 +66,7 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 
 ---
 
-## ⌨️ 3. Commands (Separated by Function)
+## ⌨️ 3. Commands (Copy-Paste Ready Per Function)
 
 ### Setup & Build (One Time)
 ```bash
@@ -76,58 +76,84 @@ cd F1Tenth_Multicar
 ```
 *(For manual installation steps instead of `./setup_f1tenth.sh`, see [`HANDOVER.md`](HANDOVER.md).)*
 
-### Source ROS 2 Workspace (Each Terminal)
-```bash
-cd ~/F1Tenth_Multicar && source /opt/ros/humble/setup.bash && source install/setup.bash
-```
-
 ### Run Challenge 1 — Solo Static Obstacles (`main_overtake_node`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
 ```
-*(Or shortcut: `./run_race.sh static` — add `gui:=false` for headless mode.)*
+*(Add `gui:=false` for headless mode, or run `cd ~/F1Tenth_Multicar && ./run_race.sh static`.)*
 
 ### Run Solo Comparison — `lidar_race_node` on Edited Track
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static_lidar
 ```
-*(Or shortcut: `./run_race.sh static_lidar` — add `gui:=false` for headless mode.)*
+*(Add `gui:=false` for headless mode, or run `cd ~/F1Tenth_Multicar && ./run_race.sh static_lidar`.)*
 
 ### Run Challenge 2 — 4-Car Dynamic Overtaking
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
 ```
-*(Or shortcut: `./run_race.sh dynamic` — add `gui:=false` for headless mode.)*
+*(Add `gui:=false` for headless mode, or run `cd ~/F1Tenth_Multicar && ./run_race.sh dynamic`.)*
 
 ### Record Challenge 1 Rosbag (`f1tenth_run_01`, 10 Laps)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
 ```
 
 ### Record Challenge 2 Rosbag (`f1tenth_run_02`, 10 Laps)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true
 ```
 *(Pass `false` instead of `true` to record faster in headless mode.)*
 
-### Inspect Included Rosbags
+### Inspect Challenge 1 Rosbag
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_01
+```
+
+### Inspect Challenge 2 Rosbag
+```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_02
 ```
 
 ### Replay a Rosbag in RViz2
 Run RViz2 in **Terminal 1**:
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 rviz2 -d src/f1tenth_gym_ros/launch/gym_bridge.rviz
 ```
 Play the bag in **Terminal 2**:
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag play rosbags/final_project/f1tenth_run_02 --rate 0.5
 ```
 
 ### Monitor Live Lap Telemetry (Second Terminal During a Run)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 topic echo /race_telemetry
 ```
 

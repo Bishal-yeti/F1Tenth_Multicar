@@ -44,68 +44,107 @@ Every vehicle drives purely from real-time 2D LiDAR scans (`1080` beams over `27
 
 ---
 
-## 3. Separated Commands (This Project Only)
+## 3. Separated Commands (Self-Contained, Copy-Paste Ready)
 
 ### Build Once
 ```bash
-cd ~/F1Tenth_Multicar && source /opt/ros/humble/setup.bash && colcon build --symlink-install && source install/setup.bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+source install/setup.bash
 ```
 
 ### Challenge 1 — Solo Static Obstacles (`main_overtake_node`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
 ```
 
 ### Solo Comparison — `lidar_race_node` on Edited Track
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static_lidar
 ```
 
 ### Challenge 2 — 4-Car Dynamic Overtaking (`main_overtake_node` + 3× `lidar_race_node`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
 ```
 
-### Automated 10-Lap Rosbag Recording (`static` / `dynamic`)
+### Record Challenge 1 Rosbag (`f1tenth_run_01`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
 ```
+
+### Record Challenge 2 Rosbag (`f1tenth_run_02`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true
 ```
 *(Replace `true` with `false` for headless recording.)*
 
-### Inspect Included Rosbags
+### Inspect Challenge 1 Rosbag
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_01
 ```
+
+### Inspect Challenge 2 Rosbag
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_02
 ```
 
 ### Replay Rosbag in RViz2 (2 Terminals)
+**Terminal 1 (RViz2)**:
 ```bash
-# Terminal 1 (RViz2)
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 rviz2 -d src/f1tenth_gym_ros/launch/gym_bridge.rviz
 ```
+**Terminal 2 (Playback)**:
 ```bash
-# Terminal 2 (Playback)
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag play rosbags/final_project/f1tenth_run_02 --rate 0.5
 ```
 
-### Headless RK4 Simulation (Static & Dynamic)
+### Headless RK4 Simulation (Static)
 ```bash
+cd ~/F1Tenth_Multicar
 python3 scripts/competition_sim.py --mode static --laps 10 --csv data/final_project/challenge1_static_laps.csv --log data/final_project/static.pkl
 ```
+
+### Headless RK4 Simulation (Dynamic 4-Car)
 ```bash
+cd ~/F1Tenth_Multicar
 python3 scripts/competition_sim.py --mode dynamic --laps 10 --num-opp 3 --csv data/final_project/challenge2_dynamic_laps.csv --log data/final_project/dynamic.pkl
 ```
 
-### Render 10-Lap MP4 Evidence Videos
+### Render Challenge 1 MP4 Video
 ```bash
+cd ~/F1Tenth_Multicar
 python3 scripts/render_video.py data/final_project/static.pkl videos/final_project_challenge1_static.mp4
 ```
+
+### Render Challenge 2 MP4 Video
 ```bash
+cd ~/F1Tenth_Multicar
 python3 scripts/render_video.py data/final_project/dynamic.pkl videos/final_project_challenge2_dynamic.mp4
 ```
 

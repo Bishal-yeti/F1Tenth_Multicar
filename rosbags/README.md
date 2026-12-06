@@ -15,43 +15,57 @@ This directory stores the compressed ROS 2 Humble (`zstd`) rosbags for **Challen
 
 ---
 
-## 🛠️ Separated Commands (One Function Each)
+## 🛠️ Separated Commands (Self-Contained, Copy-Paste Ready)
 
-### 1. Source ROS 2 & Workspace
+### 1. Record Challenge 1 Rosbag (`f1tenth_run_01`)
 ```bash
-cd ~/F1Tenth_Multicar && source /opt/ros/humble/setup.bash && source install/setup.bash
-```
-
-### 2. Record Challenge 1 Rosbag (`f1tenth_run_01`)
-```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
 ```
 
-### 3. Record Challenge 2 Rosbag (`f1tenth_run_02`)
+### 2. Record Challenge 2 Rosbag (`f1tenth_run_02`)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 ./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true
 ```
 *(Pass `false` instead of `true` for headless recording.)*
 
-### 4. Inspect Rosbag Contents
+### 3. Inspect Challenge 1 Rosbag
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_01
 ```
+
+### 4. Inspect Challenge 2 Rosbag
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_02
 ```
 
 ### 5. Replay Rosbag in RViz2
 **Terminal 1** — Start RViz2 *(add `LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe` on WSL2)*:
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
 rviz2 -d src/f1tenth_gym_ros/launch/gym_bridge.rviz
 ```
 **Terminal 2** — Play back Challenge 2 at `0.5×` speed:
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag play rosbags/final_project/f1tenth_run_02 --rate 0.5
 ```
 
 ### 6. Reindex an Interrupted Bag (Only If Interrupted)
 ```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
 ros2 bag reindex rosbags/final_project/f1tenth_run_02 sqlite3
 ```

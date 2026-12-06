@@ -86,38 +86,53 @@ rm -rf build/ install/ log/ && colcon build --symlink-install && source install/
 
 ---
 
-## 3. Running Each Mode (Separated Commands)
-
-Source workspace first:
-```bash
-cd ~/F1Tenth_Multicar && source /opt/ros/humble/setup.bash && source install/setup.bash
-```
+## 3. Running Each Mode (Self-Contained Commands)
 
 - **Challenge 1 (Solo Static — `main_overtake_node`)**:
   ```bash
-  ./run_race.sh static
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
+  source install/setup.bash
+  ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static
   ```
 - **Solo Comparison (`lidar_race_node` on Edited Map)**:
   ```bash
-  ./run_race.sh static_lidar
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
+  source install/setup.bash
+  ros2 launch f1tenth_gym_ros challenge_launch.py mode:=static_lidar
   ```
 - **Challenge 2 (4-Car Dynamic Overtaking)**:
   ```bash
-  ./run_race.sh dynamic
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
+  source install/setup.bash
+  ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
   ```
 - **Record Challenge 1 Rosbag**:
   ```bash
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
+  source install/setup.bash
   ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
   ```
 - **Record Challenge 2 Rosbag**:
   ```bash
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
+  source install/setup.bash
   ./scripts/run_challenge.sh dynamic rosbags/final_project/f1tenth_run_02 true
   ```
-- **Inspect Rosbags**:
+- **Inspect Challenge 1 Rosbag**:
   ```bash
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
   ros2 bag info rosbags/final_project/f1tenth_run_01
   ```
+- **Inspect Challenge 2 Rosbag**:
   ```bash
+  cd ~/F1Tenth_Multicar
+  source /opt/ros/humble/setup.bash
   ros2 bag info rosbags/final_project/f1tenth_run_02
   ```
 
