@@ -9,6 +9,8 @@
 #   oppK: /opp_scanK, /opp_driveK, /opp_racecarK/odom      (K = 2, 3)
 
 import os
+import warnings
+warnings.filterwarnings('ignore', message='Chosen integrator is RK4')
 import numpy as np
 import gym
 import rclpy
@@ -257,7 +259,21 @@ class GymBridge(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    rclpy.spin(GymBridge())
+    node = GymBridge()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, SystemExit):
+        pass
+    except Exception as exc:
+        if 'ExternalShutdownException' not in type(exc).__name__:
+            raise
+    finally:
+        try:
+            node.destroy_node()
+            if rclpy.ok():
+                rclpy.shutdown()
+        except (KeyboardInterrupt, Exception):
+            pass
 
 
 if __name__ == '__main__':

@@ -14,7 +14,7 @@ import math
 import os
 import yaml
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, TimerAction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction, TimerAction
 from launch.substitutions import Command, LaunchConfiguration
 from launch.conditions import IfCondition
 from launch_ros.actions import Node
@@ -53,14 +53,19 @@ def _setup(context, *args, **kwargs):
     wsl_env = {'LIBGL_ALWAYS_SOFTWARE': '1', 'GALLIUM_DRIVER': 'llvmpipe'} if os.path.exists('/mnt/wslg') else {}
 
     actions = [
+        LogInfo(msg=f'[F1Tenth_Multicar] Launching mode={mode} | map={map_name} | cars={1 + n_opp} | gui={gui_enabled}'),
         Node(package='rviz2', executable='rviz2', name='rviz', arguments=['-d', rviz_cfg],
-             additional_env=wsl_env, condition=IfCondition(LaunchConfiguration('gui'))),
-        Node(package='f1tenth_gym_ros', executable='gym_bridge', name='bridge', parameters=[cfg], output='screen'),
+             output='log', additional_env=wsl_env, condition=IfCondition(LaunchConfiguration('gui'))),
+        Node(package='f1tenth_gym_ros', executable='gym_bridge', name='bridge',
+             parameters=[cfg], output='log'),
         Node(package='nav2_map_server', executable='map_server', name='map_server',
+             arguments=['--ros-args', '--log-level', 'warn'], output='log',
              parameters=[{'yaml_filename': cfg['map_path'] + '.yaml', 'topic': 'map', 'frame_id': 'map'}]),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager', name='lifecycle_manager_localization',
+             arguments=['--ros-args', '--log-level', 'warn'], output='log',
              parameters=[{'autostart': True, 'node_names': ['map_server']}]),
         Node(package='robot_state_publisher', executable='robot_state_publisher', name='ego_robot_state_publisher',
+             arguments=['--ros-args', '--log-level', 'warn'], output='log',
              parameters=[{'robot_description': Command(['xacro ', os.path.join(share, 'launch', 'ego_racecar.xacro')])}],
              remappings=[('/robot_description', 'ego_robot_description')]),
     ]
@@ -73,6 +78,7 @@ def _setup(context, *args, **kwargs):
         node_name, xacro_name, desc_topic = opp_specs[k]
         actions.append(Node(
             package='robot_state_publisher', executable='robot_state_publisher', name=node_name,
+            arguments=['--ros-args', '--log-level', 'warn'], output='log',
             parameters=[{'robot_description': Command(['xacro ', os.path.join(share, 'launch', xacro_name)])}],
             remappings=[('/robot_description', desc_topic)]))
 
@@ -88,6 +94,7 @@ def _setup(context, *args, **kwargs):
             parameters=[{
                 'adaptive_pace': True,
                 'side_guard': False,
+                'quiet': False,
                 'target_laps': 10,
                 'stop_after_target_laps': True,
                 'scan_topic': '/scan',
@@ -121,10 +128,11 @@ def _setup(context, *args, **kwargs):
             package='controllers',
             executable='lidar_race_node',
             name=f'opp_lidar_{k}',
-            output='screen',
+            output='log',
             parameters=[{
                 'adaptive_pace': False,
                 'side_guard': True,
+                'quiet': True,
                 'max_speed': opp_max_speed,
                 'min_speed': opp_min_speed,
                 'stop_after_target_laps': False,
@@ -161,7 +169,7 @@ def _setup(context, *args, **kwargs):
                 '/lap_hud_markers', '/ftg_hud_marker',
                 '/ftg_trajectory_marker', '/race_telemetry',
             ])
-        actions.append(ExecuteProcess(cmd=bag_cmd, output='screen'))
+        actions.append(ExecuteProcess(cmd=bag_cmd, output='log'))
     return actions
 
 

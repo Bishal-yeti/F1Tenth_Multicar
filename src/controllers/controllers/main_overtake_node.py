@@ -85,6 +85,7 @@ class MainOvertakeNode(Node):
         self.peak_velocity_this_lap = 0.0
         self.total_collisions = 0
         self.last_timer_print_sim_time = 0.0
+        self.last_console_print_sim_time = -10.0
         self.last_hud_pub_sim_time = 0.0
         self.trajectory_points = []
         self.last_traj_pose = None
@@ -111,11 +112,10 @@ class MainOvertakeNode(Node):
         self.scan_sub = self.create_subscription(LaserScan, '/scan', self.lidar_callback, 1)
 
         self.received_first_scan = False
-        self.connection_check_timer = self.create_timer(2.5, self._check_simulator_connection)
+        self.connection_check_timer = self.create_timer(15.0, self._check_simulator_connection)
         self.get_logger().info(
-            f"MainOvertakeNode ready: bubble={self.core.p['bubble_radius']:.2f}m, "
-            f"max_speed={self.core.p['max_speed']:.1f}m/s, side_guard={self.core.side_guard_dist:.2f}m, "
-            f"target_laps={self.target_laps}"
+            f"[MAIN OVERTAKE] Ready | speed={self.core.p['max_speed']:.1f}/{self.core.p['min_speed']:.1f} m/s, "
+            f"bubble={self.core.p['bubble_radius']:.2f}m, guard={self.core.side_guard_dist:.2f}m, target={self.target_laps} laps"
         )
 
     def _check_simulator_connection(self):
@@ -151,7 +151,7 @@ class MainOvertakeNode(Node):
             self.lap_start_time = t_sim
             self.prev_pose = (x, y)
             self.get_logger().info(
-                f'Start/Finish Line Armed at Pose: x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg'
+                f'[START] Armed at x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg'
             )
             return
 
@@ -243,13 +243,11 @@ class MainOvertakeNode(Node):
         total_time = t_sim - self.race_start_time
         cum_saved = float(np.sum([max(0.0, g) for g in self.lap_gains_vs_lap1]))
 
-        box = (
-            f"\n[MAIN OVERTAKE] LAP {self.current_lap:2d}/{self.target_laps:2d} | "
-            f"Time: {lap_time:6.3f}s | Best: {self.best_lap_time:6.3f}s | Avg: {avg_lap:6.3f}s | "
-            f"Dist: {self.distance_traveled_this_lap:5.1f}m | Peak: {self.peak_velocity_this_lap:5.2f}m/s | "
-            f"MinClear: {self.min_wall_clearance_this_lap:5.3f}m | Collisions: {self.total_collisions}"
+        self.get_logger().info(
+            f"[LAP {self.current_lap:2d}/{self.target_laps:2d}] Time: {lap_time:6.3f}s | Best: {self.best_lap_time:6.3f}s | "
+            f"Avg: {avg_lap:6.3f}s | Dist: {self.distance_traveled_this_lap:5.1f}m | "
+            f"Peak: {self.peak_velocity_this_lap:5.2f}m/s | Clear: {self.min_wall_clearance_this_lap:5.3f}m | Col: {self.total_collisions}"
         )
-        self.get_logger().info(box)
 
         self.gui.add_completed_lap(
             lap_num=self.current_lap,
@@ -311,11 +309,12 @@ class MainOvertakeNode(Node):
         best_lap_str = f'{self.best_lap_time:.2f}s' if self.lap_times else '--.--s'
         last_gain_str = f'{self.lap_gains_vs_lap1[-1]:+.2f}s' if self.lap_gains_vs_lap1 else '+0.00s'
 
-        self.get_logger().info(
-            f'[MAIN OVERTAKE] Lap: {self.current_lap}/{self.target_laps} | '
-            f'Current: {elapsed:6.2f}s | Last: {last_lap_str} | Best: {best_lap_str} | '
-            f'Speed: {self.current_vel:5.2f} m/s'
-        )
+        if (t_sim - self.last_console_print_sim_time) >= 10.0:
+            self.last_console_print_sim_time = t_sim
+            self.get_logger().info(
+                f'[LIVE] Lap {self.current_lap + 1:2d}/{self.target_laps:2d} | Elapsed: {elapsed:5.1f}s | '
+                f'Speed: {self.current_vel:4.1f} m/s | Best: {best_lap_str}'
+            )
         stat_msg = (
             f'LAP={self.current_lap}/{self.target_laps};TRIM=OVT;'
             f'TIME={elapsed:.2f};BEST={best_lap_str};LAST={last_lap_str};'
@@ -485,9 +484,12 @@ def main(args=None):
     except (KeyboardInterrupt, SystemExit):
         pass
     finally:
-        node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        try:
+            node.destroy_node()
+            if rclpy.ok():
+                rclpy.shutdown()
+        except (KeyboardInterrupt, Exception):
+            pass
 
 
 if __name__ == '__main__':

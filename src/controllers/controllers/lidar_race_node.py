@@ -42,6 +42,7 @@ class LidarRaceNode(Node):
         self.declare_parameter('auto_reset_on_start', True)
         self.declare_parameter('adaptive_pace', True)
         self.declare_parameter('side_guard', False)
+        self.declare_parameter('quiet', False)
         self.declare_parameter('scan_topic', '/scan')
         self.declare_parameter('odom_topic', '/ego_racecar/odom')
         self.declare_parameter('drive_topic', '/drive')
@@ -64,6 +65,7 @@ class LidarRaceNode(Node):
 
         adaptive_pace = bool(self.get_parameter('adaptive_pace').value)
         side_guard = bool(self.get_parameter('side_guard').value)
+        self.quiet = bool(self.get_parameter('quiet').value)
         self.core = RealLidarRaceCore(adaptive_pace=adaptive_pace, side_guard=side_guard, **core_params)
         self.target_laps = int(self.get_parameter('target_laps').value)
         self.stop_after_target_laps = bool(self.get_parameter('stop_after_target_laps').value)
@@ -108,6 +110,8 @@ class LidarRaceNode(Node):
         self.peak_velocity_this_lap = 0.0
         self.total_collisions = 0
         self.last_timer_print_sim_time = 0.0
+        self.last_console_print_sim_time = -10.0
+        self.last_caution_sim_time = -10.0
         self.last_hud_pub_sim_time = 0.0
         self.trajectory_points = []
         self.last_traj_pose = None
@@ -140,44 +144,26 @@ class LidarRaceNode(Node):
         self.odom_sub = self.create_subscription(Odometry, self.odom_topic, self.odom_callback, 1)
         self.scan_sub = self.create_subscription(LaserScan, self.scan_topic, self.lidar_callback, 1)
 
-        # Connection status tracking & friendly reminder
+        # Connection status tracking
         self.received_first_scan = False
         self.received_first_odom = False
-        self.connection_check_timer = self.create_timer(2.5, self._check_simulator_connection)
+        self.connection_check_timer = None if self.quiet else self.create_timer(15.0, self._check_simulator_connection)
 
-        self._print_startup_banner()
+        if not self.quiet:
+            self._print_startup_banner()
 
     def _check_simulator_connection(self):
         if not self.received_first_scan:
-            self.get_logger().warn(
-                "\n" + "=" * 76 + "\n"
-                "  ⏳ WAITING FOR SIMULATOR TELEMETRY (/scan)...\n"
-                "  ⚠️  The simulator is not yet publishing sensor data.\n"
-                "  👉 Make sure the simulator is running! In another terminal, run:\n"
-                "        ./run_race.sh sim\n"
-                "     (Or launch both Sim + AI in 1 command: ./run_race.sh race)\n"
-                + "=" * 76
-            )
-        else:
+            self.get_logger().warn('Waiting for /scan from simulator...')
+        elif self.connection_check_timer is not None:
             self.connection_check_timer.cancel()
 
     def _print_startup_banner(self):
         p = self.core.p
-        msg = f"""
-==============================================================================
-  REAL-TIME LIDAR DYNAMIC RACING CONTROLLER (V2: 10-STAGE TIME-ATTACK EDITION)
-==============================================================================
-  Perception Mode : Pure Real-Time LiDAR ({p['fov_angle_deg']}° FOV + Straightaway DRS)
-  Adaptive Trims  : T0 (16.2 m/s, 4.20 m/s) -> T9 (18.85 m/s, 6.25 m/s)
-  Safety Bubble   : {p['bubble_radius']:.2f} m | Symmetrical Chicane Safety Margin: {p['car_width_safety']:.2f} m
-  Target Laps     : {self.target_laps} consecutive collision-free laps (Active Steered Cooldown)
-  Main CSV Log    : {os.path.abspath(self.csv_log_path)}
-  Time-Gain Log   : {os.path.abspath(self.gains_csv_path)}
-  RViz2 HUD Frame : ego_racecar/base_link (/lap_hud_markers, /ftg_hud_marker, /ftg_path)
-  Live GUI Window : Enabled (Separate Speedometer & Lap-Time Dashboard)
-==============================================================================
-"""
-        self.get_logger().info(msg)
+        self.get_logger().info(
+            f"[LIDAR RACE] Ready | mode={self.core.trim_label} ({p['max_speed']:.1f}/{p['min_speed']:.1f} m/s), "
+            f"bubble={p['bubble_radius']:.2f}m, cw={p['car_width_safety']:.2f}m | target={self.target_laps} laps"
+        )
 
     def _sim_time(self, stamp):
         return stamp.sec + stamp.nanosec * 1e-9
@@ -206,9 +192,10 @@ class LidarRaceNode(Node):
             self.race_start_time = t_sim
             self.lap_start_time = t_sim
             self.prev_pose = (x, y)
-            self.get_logger().info(
-                f"Start/Finish Line Armed at Pose: x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg"
-            )
+            if not self.quiet:
+                self.get_logger().info(
+                    f"[START] Armed at x={x:.2f}m, y={y:.2f}m, yaw={np.rad2deg(yaw):.1f} deg"
+                )
             return
 
         if self.prev_pose is not None:
@@ -312,24 +299,13 @@ class LidarRaceNode(Node):
         total_time = t_sim - self.race_start_time
         cum_saved = float(np.sum([max(0.0, g) for g in self.lap_gains_vs_lap1]))
 
-        box = f"""
-╔══════════════════════════════════════════════════════════════════════════════╗
-║  🏁 LAP {self.current_lap:2d} / {self.target_laps:2d} COMPLETED! [Pace Trim: {used_trim} -> Next: {next_trim}]                     ║
-╠══════════════════════════════════════════════════════════════════════════════╣
-║  Lap Time        : {lap_time:6.3f} s  |  Best Lap Time   : {self.best_lap_time:6.3f} s                  ║
-║  Time Gained/Lap1: {gain_vs_lap1:+6.3f} s  |  Delta vs Prev   : {gain_vs_prev:+6.3f} s                  ║
-║  Cumul. Saved    : {cum_saved:+6.3f} s  |  Average Lap     : {avg_lap:6.3f} s                  ║
-║  Lap Distance    : {self.distance_traveled_this_lap:6.1f} m  |  Peak Velocity   : {self.peak_velocity_this_lap:6.2f} m/s                ║
-║  Min Wall Clear. : {self.min_wall_clearance_this_lap:6.3f} m  |  Collisions      : {self.total_collisions:<26d}║
-╠──────────────────────────────────────────────────────────────────────────────╣
-║  LAP-BY-LAP TIME & GAIN RECORDS:                                             ║"""
-        for i, lt in enumerate(self.lap_times, 1):
-            tr = self.lap_trims[i - 1]
-            gn = self.lap_gains_vs_lap1[i - 1]
-            star = " ★ BEST" if lt == self.best_lap_time else ""
-            box += f"\n    Lap {i:2d} [{tr}] : {lt:6.3f} s  (Gain vs Lap 1: {gn:+6.3f} s){star}"
-        box += "\n╚══════════════════════════════════════════════════════════════════════════════╝"
-        self.get_logger().info(box)
+        if not self.quiet:
+            self.get_logger().info(
+                f"[LAP {self.current_lap:2d}/{self.target_laps:2d} | {used_trim}] Time: {lap_time:6.3f}s | "
+                f"Best: {self.best_lap_time:6.3f}s | Avg: {avg_lap:6.3f}s | "
+                f"Dist: {self.distance_traveled_this_lap:5.1f}m | Peak: {self.peak_velocity_this_lap:5.2f}m/s | "
+                f"Clear: {self.min_wall_clearance_this_lap:5.3f}m | Col: {self.total_collisions}"
+            )
 
         if self.gui is not None:
             self.gui.add_completed_lap(
@@ -409,12 +385,12 @@ class LidarRaceNode(Node):
         best_lap_str = f"{self.best_lap_time:.2f}s" if self.lap_times else "--.--s"
         last_gain_str = f"{self.lap_gains_vs_lap1[-1]:+.2f}s" if self.lap_gains_vs_lap1 else "+0.00s"
 
-        ticker = (
-            f"[LIVE TIMER v2 | {self.core.trim_label}] Lap: {self.current_lap}/{self.target_laps} | "
-            f"Current: {elapsed:6.2f}s | Last: {last_lap_str} (Gain: {last_gain_str}) | "
-            f"Best: {best_lap_str} | Speed: {self.current_vel:5.2f} m/s"
-        )
-        self.get_logger().info(ticker)
+        if (not self.quiet) and (t_sim - self.last_console_print_sim_time) >= 10.0:
+            self.last_console_print_sim_time = t_sim
+            self.get_logger().info(
+                f"[LIVE | {self.core.trim_label}] Lap {self.current_lap + 1:2d}/{self.target_laps:2d} | "
+                f"Elapsed: {elapsed:5.1f}s | Speed: {self.current_vel:4.1f} m/s | Best: {best_lap_str}"
+            )
 
         if self.enable_hud:
             stat_msg = (
@@ -430,45 +406,23 @@ class LidarRaceNode(Node):
         stop_cmd.drive.steering_angle = float(self.prev_steer) if not reason else 0.0
         self.drive_pub.publish(stop_cmd)
 
-        header_title = "🏆 COMPETITION COMPLETE: 10 CONSECUTIVE LAPS (VERSION 2)" if not reason else f"🛑 SESSION CONCLUDED: {reason}"
+        title = "COMPETITION COMPLETE: 10 CONSECUTIVE LAPS" if not reason else f"SESSION CONCLUDED: {reason}"
         avg_lap = float(np.mean(self.lap_times)) if self.lap_times else 0.0
         total_time = float(np.sum(self.lap_times)) if self.lap_times else 0.0
         best_lap_str = f"{self.best_lap_time:.3f} s" if self.lap_times else "N/A"
-        cum_saved = float(np.sum([max(0.0, g) for g in self.lap_gains_vs_lap1])) if self.lap_gains_vs_lap1 else 0.0
-        max_gain = float(np.max(self.lap_gains_vs_lap1)) if self.lap_gains_vs_lap1 else 0.0
-
-        summary = f"""
-
-★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
-  {header_title}
-★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
-  +---------+--------+--------------+---------------+--------------+--------------+------------+
-  |  Lap #  |  Trim  |   Lap Time   | Gain vs Lap 1 |  Delta Prev  |  Peak Speed  | Min Clear. |
-  +---------+--------+--------------+---------------+--------------+--------------+------------+"""
-        if self.lap_times:
-            for i, lt in enumerate(self.lap_times, 0):
-                fastest_flag = " <-- FASTEST LAP ★" if lt == self.best_lap_time else ""
-                tr = self.lap_trims[i] if i < len(self.lap_trims) else "T0"
-                g1 = self.lap_gains_vs_lap1[i] if i < len(self.lap_gains_vs_lap1) else 0.0
-                gp = self.lap_gains_vs_prev[i] if i < len(self.lap_gains_vs_prev) else 0.0
-                spd = self.lap_max_speeds[i] if i < len(self.lap_max_speeds) else self.current_vel
-                clr = self.lap_min_clearances[i] if i < len(self.lap_min_clearances) else 0.62
-                summary += f"\n  |  Lap {i+1:2d}  |   {tr}   |    {lt:6.3f} s  |    {g1:+6.3f} s   |   {gp:+6.3f} s   |   {spd:5.2f} m/s  |   {clr:5.3f} m  |{fastest_flag}"
-        else:
-            summary += "\n  |  No full laps completed before session halt.                                                |"
-        summary += f"""
-  +---------+--------+--------------+---------------+--------------+--------------+------------+
-  ⏱️  FASTEST LAP TIME       : {best_lap_str} (Max Single-Lap Gain: {max_gain:+.3f} s vs Lap 1)
-  ⚡ TOTAL TIME SAVED       : {cum_saved:+.3f} s gained across session vs Lap 1 baseline
-  📊 AVERAGE LAP TIME       : {avg_lap:.3f} s
-  🏁 TOTAL RACE TIME        : {total_time:.3f} s
-  🛡️  TOTAL COLLISIONS       : {self.total_collisions}
-  📁 MAIN CSV SAVED TO      : {os.path.abspath(self.csv_log_path)}
-  📁 TIME-GAINS CSV SAVED TO: {os.path.abspath(self.gains_csv_path)}
-★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
-  Initiating Active Steered Cooldown Braking ({self.current_vel:.2f} m/s -> 0.00 m/s)...
-"""
-        self.get_logger().info(summary)
+        if not self.quiet:
+            rows = '\n'.join(
+                f"  Lap {i + 1:2d} [{self.lap_trims[i] if i < len(self.lap_trims) else 'T0'}]: "
+                f"{lt:6.3f} s (peak {self.lap_max_speeds[i]:.2f} m/s, clear {self.lap_min_clearances[i]:.3f} m)"
+                for i, lt in enumerate(self.lap_times)
+            )
+            self.get_logger().info(
+                f"\n==================== {title} ====================\n"
+                f"{rows}\n"
+                f"Best: {best_lap_str} | Avg: {avg_lap:.3f} s | Total: {total_time:.3f} s | Collisions: {self.total_collisions}\n"
+                f"CSV: {os.path.abspath(self.csv_log_path)}\n"
+                f"====================================================================="
+            )
         if reason is not None:
             stop_cmd.drive.steering_angle = 0.0
             for _ in range(15):
@@ -503,17 +457,18 @@ class LidarRaceNode(Node):
 
         if not self.received_first_scan:
             self.received_first_scan = True
-            self.get_logger().info("✅ Connected to simulator! Pure-LiDAR perception active.")
+            if not self.quiet:
+                self.get_logger().info('Connected to simulator! Pure-LiDAR controller active.')
 
         # Ignore zero or non-physical negative ranges (laser artifacts)
         valid_ranges = [r for r in scan_msg.ranges if 0.05 < r < 30.0]
         min_range = float(np.min(valid_ranges)) if valid_ranges else 30.0
         self.min_wall_clearance_this_lap = min(self.min_wall_clearance_this_lap, min_range)
 
-        # Instant mid-lap safety downshift if clearance ever drops below 0.48m
-        if self.core.check_mid_lap_safety(min_range):
+        # Instant mid-lap safety downshift if clearance ever drops below 0.52m
+        if self.core.check_mid_lap_safety(min_range) and not self.quiet:
             self.get_logger().info(
-                f"[SAFETY DOWNSHIFT] Clearance={min_range:.3f}m < 0.48m; reverted to Reference Trim T0."
+                f"[SAFETY DOWNSHIFT] Clearance={min_range:.3f}m; reverted to Reference Trim T0."
             )
 
         # Infallible Fault & Track Departure Handlers
@@ -539,7 +494,8 @@ class LidarRaceNode(Node):
             self._finish_race_and_stop(reason="LAP_TIMEOUT_LOST_OR_STUCK")
             return
 
-        if min_range < 0.22:
+        if (not self.quiet) and min_range < 0.18 and (t_sim - self.last_caution_sim_time) >= 5.0:
+            self.last_caution_sim_time = t_sim
             self.get_logger().warn(f"WALL PROXIMITY CAUTION: Distance={min_range:.3f}m")
 
         steer, speed = self.core.step(
@@ -675,14 +631,18 @@ def main(args=None):
     node = LidarRaceNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
-    except SystemExit:
-        pass
+    except Exception as exc:
+        if 'ExternalShutdownException' not in type(exc).__name__:
+            raise
     finally:
-        node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        try:
+            node.destroy_node()
+            if rclpy.ok():
+                rclpy.shutdown()
+        except (KeyboardInterrupt, Exception):
+            pass
 
 
 if __name__ == '__main__':
