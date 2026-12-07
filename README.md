@@ -64,13 +64,13 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 
 | Run / Mode | Environment & Controller | Laps | Collisions | Lap 1 (Standing) | Best Lap | Mean Lap | Total Time | Min Clear. | Data, Rosbag & Video |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Solo Comparison** | **Live ROS 2** (`lidar_race_node`, T0 `16.2/4.2`) | `10 / 10` | `0` | `56.820 s` | `56.210 s` *(Lap 7)* | `56.380 s` | `563.800 s` | `0.257 m` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv), [solo lap](https://youtu.be/gJMBfR8s5f4), [`solo_lap.mp4`](videos/solo_lap.mp4) |
+| **Solo Comparison** | **Live ROS 2** (`lidar_race_node`, T0 `16.2/4.2`) | `10 / 10` | `0` | `56.960 s` | `56.320 s` *(Lap 5)* | `56.443 s` | `564.430 s` | `0.227 m` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv), [`f1tenth_run_static_lidar`](rosbags/final_project/f1tenth_run_static_lidar/), [solo lap](https://youtu.be/gJMBfR8s5f4), [`solo_lap.mp4`](videos/solo_lap.mp4) |
 | **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`, `11.0/3.2`) | `10 / 10` | `0` | `65.370 s` | `65.000 s` *(Lap 9)* | `65.200 s` | `652.000 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/), [`challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
-| **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.530 s` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
+| **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.910 s` | `65.320 s` *(Lap 6)* | `65.495 s` | `654.9 s` | `0.262 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
 | **2. Dynamic (4 Cars)** | **Live ROS 2** (`main_overtake_node` + 3× Opp) | `10 / 10` | **`0` (all 4)** | `86.075 s` | `65.110 s` *(Laps 3, 6)* | `69.139 s` | `691.385 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/), [`challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
-| **2. Dynamic (4 Cars)** | Headless RK4 (`MainOvertakeCore` + 3× Opp) | `10 / 10` | **`0` (all 4)** | — | `65.050 s` *(Lap 6)* | `69.302 s` | `693.0 s` | `0.257 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`9` overtakes** |
+| **2. Dynamic (4 Cars)** | Headless RK4 (`MainOvertakeCore` + 3× Opp) | `10 / 10` | **`0` (all 4)** | `85.950 s` | `65.380 s` *(Lap 6)* | `69.630 s` | `696.3 s` | `0.241 m` | [`challenge2_dynamic_laps.csv`](data/final_project/challenge2_dynamic_laps.csv), [`dynamic.pkl`](data/final_project/dynamic.pkl), **`9` overtakes** |
 
-> **Solo Comparison Note**: On an empty track, `lidar_race_node` averages **`56.380 s`** per lap (`8.82 s/lap` faster than `main_overtake_node`'s `65.200 s`) because its `T0` pace uses higher straight (`16.20 m/s`) and cornering (`4.20 m/s`, `a_lat=9.0`) limits. In 4-car traffic, `main_overtake_node` uses `11.0/3.2 m/s`, a `0.44 m` safety bubble, and a `0.48 m` side-wall guard specifically to clear the narrow inner V-hairpin and pass slower robots side-by-side (`9` clean overtakes, `0` collisions).
+> **Solo Comparison Note**: On an empty track, `lidar_race_node` averages **`56.443 s`** per lap (`8.76 s/lap` faster than `main_overtake_node`'s `65.200 s`) because its `T0` pace uses higher straight (`16.20 m/s`) and cornering (`4.20 m/s`, `a_lat=9.0`) limits. In 4-car traffic, `main_overtake_node` uses `11.0/3.2 m/s`, a `0.44 m` safety bubble, a `0.48 m` side-wall guard, and a 2-circle pure-LiDAR kinematic arc speed shield specifically to clear the narrow inner V-hairpin and pass slower robots side-by-side (`9` clean overtakes, `0` collisions).
 
 > All laps trigger strictly on a signed forward **start/finish plane crossing** (`prev_s < 0 <= s` within `±6.0 m` laterally), so every lap measures the full `~437–438.7 m` circuit and Lap 1 reflects a true `0 m/s` standing start.
 
@@ -121,6 +121,14 @@ source install/setup.bash
 ./scripts/run_challenge.sh static rosbags/final_project/f1tenth_run_01 true
 ```
 
+### Record Solo Comparison Rosbag (`f1tenth_run_static_lidar`, 10 Laps)
+```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+./scripts/run_challenge.sh static_lidar rosbags/final_project/f1tenth_run_static_lidar false
+```
+
 ### Record Challenge 2 Rosbag (`f1tenth_run_02`, 10 Laps)
 ```bash
 cd ~/F1Tenth_Multicar
@@ -135,6 +143,13 @@ source install/setup.bash
 cd ~/F1Tenth_Multicar
 source /opt/ros/humble/setup.bash
 ros2 bag info rosbags/final_project/f1tenth_run_01
+```
+
+### Inspect Solo Comparison Rosbag
+```bash
+cd ~/F1Tenth_Multicar
+source /opt/ros/humble/setup.bash
+ros2 bag info rosbags/final_project/f1tenth_run_static_lidar
 ```
 
 ### Inspect Challenge 2 Rosbag
@@ -187,6 +202,7 @@ F1Tenth_Multicar/
 │   ├── README.md                            # Rosbag archive table & record/replay instructions
 │   └── final_project/
 │       ├── f1tenth_run_01/                  # Challenge 1 10-lap live ROS 2 zstd bag (13 splits, 253.5 MiB)
+│       ├── f1tenth_run_static_lidar/        # Solo lidar_race_node 10-lap zstd bag (12 splits, 220.3 MiB)
 │       └── f1tenth_run_02/                  # Challenge 2 4-car 10-lap live ROS 2 zstd bag (23 splits, 313.1 MiB)
 ├── scripts/
 │   ├── run_challenge.sh                     # Automated 10-lap live ROS 2 runner & zstd bag recorder

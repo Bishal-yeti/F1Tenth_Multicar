@@ -12,6 +12,7 @@ import csv
 import math
 import os
 import signal
+import sys
 import threading
 import time
 
@@ -658,6 +659,277 @@ def _launch_monitor_gui(node: RaceMonitorNode, stop_event: threading.Event) -> N
     root.mainloop()
 
 
+def _launch_monitor_qt(node: RaceMonitorNode, stop_event: threading.Event) -> None:
+    """PyQt5 fallback monitor window for ROS 2 Desktop systems lacking python3-tk or using Wayland."""
+    from PyQt5.QtCore import Qt, QTimer
+    from PyQt5.QtGui import QColor, QFont
+    from PyQt5.QtWidgets import (
+        QAbstractItemView,
+        QApplication,
+        QFrame,
+        QGridLayout,
+        QHBoxLayout,
+        QHeaderView,
+        QLabel,
+        QProgressBar,
+        QPushButton,
+        QTableWidget,
+        QTableWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    class MonitorWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle(f"F1Tenth_Multicar — Multi-Car Telemetry & Lap Monitor ({node.mode})")
+            self.setFixedSize(1180, 760)
+            self.setStyleSheet("QWidget { background-color: #0f172a; color: #f8fafc; }")
+
+            root_layout = QVBoxLayout(self)
+            root_layout.setContentsMargins(12, 10, 12, 12)
+            root_layout.setSpacing(8)
+
+            # ---- Header ----
+            hdr = QFrame()
+            hdr.setStyleSheet("QFrame { background-color: #1e293b; border-radius: 4px; }")
+            hdr_lay = QHBoxLayout(hdr)
+            hdr_lay.setContentsMargins(16, 10, 16, 10)
+
+            title_lbl = QLabel('F1Tenth_Multicar — Live Multi-Car Telemetry & Lap-Wise Monitor')
+            title_lbl.setFont(QFont('DejaVu Sans', 12, QFont.Bold))
+            title_lbl.setStyleSheet("color: #f8fafc; background: transparent;")
+            hdr_lay.addWidget(title_lbl)
+            hdr_lay.addStretch()
+
+            self.hdr_meta = QLabel(f"Mode: {node.mode}  |  Map: {node.map_name}  |  Sim: 0.0 s")
+            self.hdr_meta.setFont(QFont('DejaVu Sans Mono', 10, QFont.Bold))
+            self.hdr_meta.setStyleSheet("color: #38bdf8; background: transparent;")
+            hdr_lay.addWidget(self.hdr_meta)
+
+            self.save_status_lbl = QLabel('')
+            self.save_status_lbl.setFont(QFont('DejaVu Sans Mono', 9))
+            self.save_status_lbl.setStyleSheet("color: #4ade80; background: transparent; padding-left: 8px;")
+            hdr_lay.addWidget(self.save_status_lbl)
+
+            save_btn = QPushButton('Save CSV')
+            save_btn.setFont(QFont('DejaVu Sans', 9, QFont.Bold))
+            save_btn.setCursor(Qt.PointingHandCursor)
+            save_btn.setStyleSheet(
+                "QPushButton { background-color: #0284c7; color: #ffffff; border: none; border-radius: 3px; padding: 5px 12px; }"
+                "QPushButton:hover { background-color: #0369a1; }"
+            )
+            save_btn.clicked.connect(self._on_save_csv)
+            hdr_lay.addWidget(save_btn)
+            root_layout.addWidget(hdr)
+
+            # ---- Car Cards Panel ----
+            cards_wrap = QWidget()
+            cards_grid = QGridLayout(cards_wrap)
+            cards_grid.setContentsMargins(0, 0, 0, 0)
+            cards_grid.setSpacing(8)
+            cols_per_row = 2 if node.num_cars > 1 else 1
+            for c in range(cols_per_row):
+                cards_grid.setColumnStretch(c, 1)
+
+            self.card_widgets = {}
+            for idx in range(node.num_cars):
+                spec = CAR_SPECS[idx]
+                r_idx, c_idx = divmod(idx, cols_per_row)
+                card = QFrame()
+                card.setStyleSheet("QFrame { background-color: #1e293b; border: 1px solid #334155; border-radius: 4px; }")
+                clay = QVBoxLayout(card)
+                clay.setContentsMargins(14, 10, 14, 10)
+                clay.setSpacing(4)
+
+                top_row = QHBoxLayout()
+                c_title = QLabel(f"● {spec['label']}")
+                c_title.setFont(QFont('DejaVu Sans', 11, QFont.Bold))
+                c_title.setStyleSheet(f"color: {spec['color']}; border: none; background: transparent;")
+                top_row.addWidget(c_title)
+                top_row.addStretch()
+
+                lap_badge = QLabel(f"LAP 0/{node.target_laps}  |  WAITING")
+                lap_badge.setFont(QFont('DejaVu Sans Mono', 10, QFont.Bold))
+                lap_badge.setStyleSheet("color: #facc15; border: none; background: transparent;")
+                top_row.addWidget(lap_badge)
+                clay.addLayout(top_row)
+
+                spd_lbl = QLabel('0.00 m/s  (0.0 km/h)')
+                spd_lbl.setFont(QFont('DejaVu Sans Mono', 14, QFont.Bold))
+                spd_lbl.setStyleSheet("color: #f8fafc; border: none; background: transparent;")
+                clay.addWidget(spd_lbl)
+
+                bar = QProgressBar()
+                bar.setRange(0, 1000)
+                bar.setValue(0)
+                bar.setTextVisible(False)
+                bar.setFixedHeight(12)
+                bar.setStyleSheet(
+                    "QProgressBar { background-color: #0f172a; border: 1px solid #334155; border-radius: 2px; }"
+                    f"QProgressBar::chunk {{ background-color: {spec['color']}; }}"
+                )
+                clay.addWidget(bar)
+
+                metrics_lbl = QLabel('Cur: 0.00s | Best: --.--s | Avg: --.--s | Dist: 0.0m | Clear: --.--m')
+                metrics_lbl.setFont(QFont('DejaVu Sans Mono', 9))
+                metrics_lbl.setStyleSheet("color: #cbd5e1; border: none; background: transparent;")
+                clay.addWidget(metrics_lbl)
+
+                cards_grid.addWidget(card, r_idx, c_idx)
+                self.card_widgets[spec['key']] = {
+                    'title': c_title,
+                    'lap': lap_badge,
+                    'speed': spd_lbl,
+                    'bar': bar,
+                    'metrics': metrics_lbl,
+                }
+            root_layout.addWidget(cards_wrap)
+
+            # ---- Lap-Wise Data Table Panel ----
+            table_panel = QFrame()
+            table_panel.setStyleSheet("QFrame { background-color: #1e293b; border-radius: 4px; }")
+            tlay = QVBoxLayout(table_panel)
+            tlay.setContentsMargins(12, 10, 12, 12)
+            tlay.setSpacing(8)
+
+            fbar = QHBoxLayout()
+            tbl_hdr = QLabel('LAP-BY-LAP RECORDS (ALL CARS)')
+            tbl_hdr.setFont(QFont('DejaVu Sans', 10, QFont.Bold))
+            tbl_hdr.setStyleSheet("color: #38bdf8; background: transparent;")
+            fbar.addWidget(tbl_hdr)
+
+            self.filter_key = 'all'
+            self.shown_version = -1
+            self.filter_buttons = {}
+            btn_specs = [('all', 'All Cars')] + [(CAR_SPECS[i]['key'], CAR_SPECS[i]['label']) for i in range(node.num_cars)]
+            if node.num_cars == 1:
+                btn_specs = [('all', 'All Laps')]
+            for fk, lbl in btn_specs:
+                b = QPushButton(lbl)
+                b.setFont(QFont('DejaVu Sans', 9, QFont.Bold))
+                b.setCursor(Qt.PointingHandCursor)
+                b.clicked.connect(lambda _chk=False, k=fk: self._set_filter(k))
+                fbar.addWidget(b)
+                self.filter_buttons[fk] = b
+            self._style_filter_buttons()
+
+            fbar.addStretch()
+            self.row_count_lbl = QLabel(f"Recorded: 0  |  CSV: {node.csv_log_path}")
+            self.row_count_lbl.setFont(QFont('DejaVu Sans Mono', 9))
+            self.row_count_lbl.setStyleSheet("color: #94a3b8; background: transparent;")
+            fbar.addWidget(self.row_count_lbl)
+            tlay.addLayout(fbar)
+
+            headers = ['Car', 'Lap #', 'Time (s)', 'Best (s)', 'Avg (s)', 'Delta Prev', 'Distance (m)', 'Peak (m/s)', 'Clear (m)', 'Sim Time (s)']
+            self.table = QTableWidget(0, len(headers))
+            self.table.setHorizontalHeaderLabels(headers)
+            self.table.verticalHeader().setVisible(False)
+            self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+            self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+            self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+            self.table.setStyleSheet(
+                "QTableWidget { background-color: #0f172a; color: #f8fafc; gridline-color: #1e293b; border: none; }"
+                "QHeaderView::section { background-color: #334155; color: #f8fafc; font-weight: bold; padding: 4px; border: none; }"
+            )
+            self.table.setFont(QFont('DejaVu Sans Mono', 9))
+            tlay.addWidget(self.table)
+            root_layout.addWidget(table_panel, stretch=1)
+
+            self.timer = QTimer(self)
+            self.timer.timeout.connect(self._refresh)
+            self.timer.start(100)
+
+        def _style_filter_buttons(self):
+            for k, btn in self.filter_buttons.items():
+                bg = '#0284c7' if k == self.filter_key else '#334155'
+                btn.setStyleSheet(
+                    f"QPushButton {{ background-color: {bg}; color: #f8fafc; border: none; border-radius: 3px; padding: 4px 10px; }}"
+                    "QPushButton:hover { background-color: #0369a1; }"
+                )
+
+        def _set_filter(self, new_key: str):
+            self.filter_key = new_key
+            self.shown_version = -1
+            self._style_filter_buttons()
+
+        def _on_save_csv(self):
+            count = node.export_csv()
+            self.save_status_lbl.setText(f"Saved {count} rows")
+            QTimer.singleShot(2000, lambda: self.save_status_lbl.setText(''))
+
+        def closeEvent(self, event):
+            stop_event.set()
+            event.accept()
+
+        def _refresh(self):
+            if stop_event.is_set():
+                self.close()
+                return
+
+            snap = node.get_snapshot()
+            self.hdr_meta.setText(f"Mode: {snap['mode']}  |  Map: {snap['map_name']}  |  Sim: {snap['sim_elapsed']:6.1f} s")
+
+            for c in snap['cards']:
+                w = self.card_widgets[c['key']]
+                w['title'].setText(f"● {c['label']} ({c['controller']})")
+                if c['status'] == 'RACING':
+                    lap_disp = f"LAP {min(c['completed_laps'] + 1, c['target_laps'])}/{c['target_laps']}"
+                else:
+                    lap_disp = f"LAP {c['completed_laps']}/{c['target_laps']}"
+                badge_color = '#4ade80' if c['status'] == 'RACING' else ('#38bdf8' if c['status'] == 'FINISHED' else '#facc15')
+                w['lap'].setText(f"{lap_disp}  |  {c['status']}")
+                w['lap'].setStyleSheet(f"color: {badge_color}; border: none; background: transparent;")
+
+                spd = c['speed_mps']
+                w['speed'].setText(f"{spd:5.2f} m/s  ({spd * 3.6:4.1f} km/h)")
+                max_ref = 16.5 if snap['mode'] == 'static_lidar' else 11.5
+                w['bar'].setValue(int(min(1.0, max(0.0, spd / max_ref)) * 1000))
+
+                best_s = f"{c['best_lap_time']:.2f}s" if c['best_lap_time'] is not None else '--.--s'
+                avg_s = f"{c['avg_lap_time']:.2f}s" if c['avg_lap_time'] is not None else '--.--s'
+                clr_s = f"{c['min_clear_lap']:.3f}m" if c['min_clear_lap'] is not None else '--.--m'
+                w['metrics'].setText(
+                    f"Cur: {c['current_lap_time']:5.1f}s | Best: {best_s} | Avg: {avg_s} | Dist: {c['lap_dist_m']:5.1f}m | Clear: {clr_s}"
+                )
+
+            if snap['rows_version'] != self.shown_version:
+                self.shown_version = snap['rows_version']
+                filt = self.filter_key
+                rows = [r for r in snap['rows'] if filt == 'all' or r['car_key'] == filt]
+                tag_map = {s['key']: (QColor(s['bg_tag']), QColor(s['color'])) for s in CAR_SPECS}
+                self.table.setRowCount(len(rows))
+                for row_idx, r in enumerate(rows):
+                    star = ' ★' if r['is_best'] else ''
+                    vals = (
+                        r['car'],
+                        f"Lap {r['lap_number']:2d}",
+                        f"{r['lap_time_sec']:.3f} s{star}",
+                        f"{r['best_lap_sec']:.3f} s",
+                        f"{r['avg_lap_sec']:.3f} s",
+                        f"{r['delta_prev_sec']:+.3f} s",
+                        f"{r['lap_distance_m']:.2f}",
+                        f"{r['peak_speed_mps']:.2f}",
+                        f"{r['min_clearance_m']:.3f}",
+                        f"{r['sim_time_sec']:.2f}",
+                    )
+                    bg_c, fg_c = tag_map.get(r['car_key'], (QColor('#0f172a'), QColor('#f8fafc')))
+                    for col_idx, txt in enumerate(vals):
+                        item = QTableWidgetItem(txt)
+                        item.setTextAlignment(Qt.AlignCenter)
+                        item.setBackground(bg_c)
+                        item.setForeground(fg_c)
+                        self.table.setItem(row_idx, col_idx, item)
+                if rows:
+                    self.table.scrollToBottom()
+                self.row_count_lbl.setText(f"Recorded: {len(snap['rows'])}  |  CSV: {node.csv_log_path}")
+
+    app = QApplication.instance() or QApplication(sys.argv[:1])
+    win = MonitorWindow()
+    win.show()
+    app.exec_()
+
+
 def main(args=None):
     rclpy.init(args=args)
     node = RaceMonitorNode()
@@ -679,8 +951,38 @@ def main(args=None):
     spin_thread.start()
 
     try:
-        if os.environ.get('DISPLAY') or os.name == 'nt':
-            _launch_monitor_gui(node, stop_event)
+        has_x11 = bool(os.environ.get('DISPLAY') or os.name == 'nt')
+        has_wayland = bool(os.environ.get('WAYLAND_DISPLAY'))
+        backend = os.environ.get('RACE_MONITOR_BACKEND', '').strip().lower()
+
+        if has_x11 or has_wayland:
+            launched = False
+            if backend != 'qt' and has_x11:
+                try:
+                    _launch_monitor_gui(node, stop_event)
+                    launched = True
+                except Exception as exc:
+                    if backend == 'tk':
+                        print(f"[race_monitor_node] Tkinter monitor failed: {exc}", file=sys.stderr, flush=True)
+                    else:
+                        print(
+                            f"[race_monitor_node] Tkinter unavailable ({exc}); switching to PyQt5 monitor window.",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+            if (not launched) and (not stop_event.is_set()):
+                try:
+                    _launch_monitor_qt(node, stop_event)
+                    launched = True
+                except Exception as exc:
+                    print(
+                        f"[race_monitor_node] GUI monitor disabled ({exc}); continuing headless CSV logging.",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+            if not launched:
+                while rclpy.ok() and not stop_event.is_set():
+                    time.sleep(0.1)
         else:
             while rclpy.ok() and not stop_event.is_set():
                 time.sleep(0.1)

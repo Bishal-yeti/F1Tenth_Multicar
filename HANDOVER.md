@@ -13,9 +13,9 @@
 | 4-car starting formation (`+5 m` spacing) | Ego rear + 3 Opp ahead | [`challenge_launch.py`](src/f1tenth_gym_ros/launch/challenge_launch.py) |
 | Signed start/finish plane crossing | Full `437 m` on every lap | [`main_overtake_node.py`](src/controllers/controllers/main_overtake_node.py), [`lidar_race_node.py`](src/controllers/controllers/lidar_race_node.py) |
 | Challenge 1 Static (`main_overtake_node`, Live ROS 2) | `10/10`, `0` col, Lap 1 `65.370 s`, best `65.000 s`, mean `65.200 s` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/) (`253.5 MiB`, `496,440` msgs) |
-| Solo Comparison (`lidar_race_node`, Live ROS 2) | `10/10`, `0` col, Lap 1 `56.820 s`, best `56.210 s`, mean `56.380 s` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv) |
+| Solo Comparison (`lidar_race_node`, Live ROS 2) | `10/10`, `0` col, Lap 1 `56.960 s`, best `56.320 s`, mean `56.443 s` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv), [`f1tenth_run_static_lidar`](rosbags/final_project/f1tenth_run_static_lidar/) (`220.3 MiB`, `435,623` msgs) |
 | Challenge 2 Dynamic (4 Cars, Live ROS 2) | `10/10`, `0` col, Lap 1 `86.075 s`, best `65.110 s`, mean `69.139 s` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/) (`313.1 MiB`, `1,747,564` msgs) |
-| Evidence MP4 videos | `1280×720` H.264, `0` col | [`videos/final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4), [`videos/final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
+| Evidence MP4 videos | `1280×720` / `640×360` H.264, `0` col | [`videos/final_project_challenge1_static.mp4`](videos/final_project_challenge1_static.mp4), [`videos/final_project_challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4), [`videos/solo_lap.mp4`](videos/solo_lap.mp4) ([solo lap YouTube](https://youtu.be/gJMBfR8s5f4)) |
 
 ---
 
@@ -140,6 +140,7 @@ rm -rf build/ install/ log/ && colcon build --symlink-install && source install/
 
 ## 4. Troubleshooting Quick Reference
 
+- **Separate Telemetry & Lap Monitor window (`race_monitor_node`) not appearing on another PC**: Pull the latest `main` branch (`git pull`) and rebuild (`source /opt/ros/humble/setup.bash && colcon build --symlink-install && source install/setup.bash`). `race_monitor_node` now automatically falls back from Tkinter to ROS 2's built-in `PyQt5` and supports both X11 (`DISPLAY`) and Wayland (`WAYLAND_DISPLAY`); or install Tk directly with `sudo apt install -y python3-tk`.
 - **URDF cars don't show in RViz2**: `gym_bridge.rviz` uses `Durability Policy: Transient Local` on all 4 `RobotModel` displays so Blue, Orange, Green, and Purple `0.58 m × 0.31 m` cars render reliably.
 - **RViz2 map area is black on WSL2**: Ensure `LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe` is exported or launch via `./run_race.sh` / `challenge_launch.py`.
 - **`ros2 bag info/play` fails on `.db3.zstd`**: Run `sudo apt install -y ros-humble-rosbag2-compression-zstd`.
