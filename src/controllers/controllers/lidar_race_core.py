@@ -90,6 +90,22 @@ class RealLidarRaceCore(FollowGapCore):
     def __init__(self, adaptive_pace=True, side_guard=False, **params):
         p = dict(DEFAULTS_V2)
         p.update(params)
+        if side_guard:
+            opp_shield = dict(
+                max_bubble_angle=0.58,
+                hairpin_lock_mode='depth_gated',
+                shield_enabled=True,
+                shield_steer_enable=False,
+                shield_r_safe=0.22,
+                shield_h_speed_base=0.80,
+                shield_h_speed_vel=0.15,
+                shield_a_decel=5.5,
+                shield_v_floor=1.3,
+                shield_front_stop=0.22,
+            )
+            for k, v in opp_shield.items():
+                if k not in params or params[k] == DEFAULTS_V2[k]:
+                    p[k] = v
         super().__init__(**p)
         self.adaptive_pace = adaptive_pace
         self.side_guard = bool(side_guard)
@@ -133,10 +149,13 @@ class RealLidarRaceCore(FollowGapCore):
         Compute pure-LiDAR steering and velocity with side-wall-filtered Straightaway DRS
         (eliminates mid-straight speed dips caused by outer cone beams hitting parallel walls at ~14m).
         """
-        steer, speed = super().step(ranges, angle_min, angle_inc, current_vel)
-        speed = apply_straightaway_drs(self, ranges, steer, speed)
+        raw = np.nan_to_num(np.asarray(ranges, dtype=np.float64), nan=0.0, posinf=30.0, neginf=0.0)
+        if self.last_scan is not None and np.array_equal(raw, self.last_scan):
+            return self.last_cmd
+
+        steer, speed = super().step(raw, angle_min, angle_inc, current_vel)
+        speed = apply_straightaway_drs(self, raw, steer, speed)
         if self.side_guard and self.center_idx is not None:
-            raw = np.nan_to_num(np.asarray(ranges, dtype=np.float64), nan=0.0, posinf=30.0, neginf=0.0)
             c = self.center_idx
             i15 = int(round(np.deg2rad(15.0) / angle_inc))
             i85 = int(round(np.deg2rad(85.0) / angle_inc))
@@ -154,4 +173,8 @@ class RealLidarRaceCore(FollowGapCore):
             if d_front < 1.2:
                 speed = min(speed, max(2.0, 2.5 * d_front))
             self.last_cmd = (steer, speed)
+
+        if self.p.get('shield_enabled', False):
+            steer, speed = self.apply_arc_shield(raw, steer, speed, current_vel)
+
         return steer, speed

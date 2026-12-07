@@ -9,6 +9,7 @@
 - **Repository**: [`https://github.com/Bishal-yeti/F1Tenth_Multicar`](https://github.com/Bishal-yeti/F1Tenth_Multicar)
 - **Competition Track**: **Unmodified Edited Sakhir GP (`Sakhir_map_edited_01`)**
 - **Documentation**: [**`docs/FINAL_PROJECT.md`**](docs/FINAL_PROJECT.md) *(Technical Report & Lap Tables)* · [**`HANDOVER.md`**](HANDOVER.md) *(Manual Install & Fresh-PC Guide)* · [**`rosbags/README.md`**](rosbags/README.md) *(Rosbag Reference)*
+- **Demo Video — solo lap**: [**solo lap (YouTube)**](https://youtu.be/gJMBfR8s5f4) · [**`videos/solo_lap.mp4`**](videos/solo_lap.mp4)
 
 ---
 
@@ -40,6 +41,15 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 
 ## 🏆 2. Verified 10-Lap Results & Solo Controller Comparison
 
+### 🎥 Video — `solo lap`
+<p align="center">
+  <a href="https://youtu.be/gJMBfR8s5f4">
+    <img src="https://img.youtube.com/vi/gJMBfR8s5f4/hqdefault.jpg" width="65%" alt="solo lap" />
+  </a>
+  <br />
+  <strong><a href="https://youtu.be/gJMBfR8s5f4">▶️ Watch: solo lap (YouTube)</a></strong> · <strong><a href="videos/solo_lap.mp4">📥 Download / View on GitHub (<code>videos/solo_lap.mp4</code>)</a></strong>
+</p>
+
 <p align="center">
   <img src="docs/multicar_dynamic_preview.gif" width="90%" alt="4-Car Dynamic Overtaking Preview" />
   <br />
@@ -54,7 +64,7 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 
 | Run / Mode | Environment & Controller | Laps | Collisions | Lap 1 (Standing) | Best Lap | Mean Lap | Total Time | Min Clear. | Data, Rosbag & Video |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Solo Comparison** | **Live ROS 2** (`lidar_race_node`, T0 `16.2/4.2`) | `10 / 10` | `0` | `56.820 s` | `56.210 s` *(Lap 7)* | `56.380 s` | `563.800 s` | `0.257 m` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv) |
+| **Solo Comparison** | **Live ROS 2** (`lidar_race_node`, T0 `16.2/4.2`) | `10 / 10` | `0` | `56.820 s` | `56.210 s` *(Lap 7)* | `56.380 s` | `563.800 s` | `0.257 m` | [`ros_solo_lidar_race_laps.csv`](data/final_project/ros_solo_lidar_race_laps.csv), [solo lap](https://youtu.be/gJMBfR8s5f4), [`solo_lap.mp4`](videos/solo_lap.mp4) |
 | **1. Static Obstacles** | **Live ROS 2** (`main_overtake_node`, `11.0/3.2`) | `10 / 10` | `0` | `65.370 s` | `65.000 s` *(Lap 9)* | `65.200 s` | `652.000 s` | `0.251 m` | [`ros_challenge1_static_laps.csv`](data/final_project/ros_challenge1_static_laps.csv), [`f1tenth_run_01`](rosbags/final_project/f1tenth_run_01/), [`challenge1_static.mp4`](videos/final_project_challenge1_static.mp4) |
 | **1. Static Obstacles** | Headless RK4 (`MainOvertakeCore`) | `10 / 10` | `0` | `65.530 s` | `65.110 s` *(Lap 7)* | `65.200 s` | `652.0 s` | `0.259 m` | [`challenge1_static_laps.csv`](data/final_project/challenge1_static_laps.csv), [`static.pkl`](data/final_project/static.pkl) |
 | **2. Dynamic (4 Cars)** | **Live ROS 2** (`main_overtake_node` + 3× Opp) | `10 / 10` | **`0` (all 4)** | `86.075 s` | `65.110 s` *(Laps 3, 6)* | `69.139 s` | `691.385 s` | `0.243 m` | [`ros_challenge2_dynamic_laps.csv`](data/final_project/ros_challenge2_dynamic_laps.csv), [`f1tenth_run_02`](rosbags/final_project/f1tenth_run_02/), [`challenge2_dynamic.mp4`](videos/final_project_challenge2_dynamic.mp4) |
@@ -183,6 +193,7 @@ F1Tenth_Multicar/
 │   ├── competition_sim.py                   # Headless RK4 10-lap verifier & overtake counter
 │   └── render_video.py                      # 1280x720 H.264 1:1 scale MP4 video renderer
 ├── videos/
+│   ├── solo_lap.mp4                         # solo lap live run video (YouTube: https://youtu.be/gJMBfR8s5f4)
 │   ├── final_project_challenge1_static.mp4  # Challenge 1 10-lap evidence video (3.6M)
 │   └── final_project_challenge2_dynamic.mp4 # Challenge 2 4-car 10-lap evidence video (4.7M)
 └── src/

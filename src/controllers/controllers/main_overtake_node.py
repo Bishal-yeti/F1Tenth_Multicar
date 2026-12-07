@@ -45,7 +45,9 @@ class MainOvertakeNode(Node):
         core_params = {}
         for key, default_val in MAIN_OVERTAKE_DEFAULTS.items():
             val = self.get_parameter(key).value
-            if isinstance(default_val, int):
+            if isinstance(default_val, bool):
+                core_params[key] = bool(val)
+            elif isinstance(default_val, int):
                 core_params[key] = int(val)
             elif isinstance(default_val, float):
                 core_params[key] = float(val)
@@ -404,8 +406,8 @@ class MainOvertakeNode(Node):
             self.get_logger().error(f'EMERGENCY HALT: Track departure (min_range={min_range:.1f}m)!')
             self._finish_race_and_stop(reason='TRACK_DEPARTURE_VOID')
             return
-        if self.left_start_zone and elapsed_lap > 120.0:
-            self.get_logger().error(f'EMERGENCY HALT: Lap timeout ({elapsed_lap:.1f}s > 120s)!')
+        if self.left_start_zone and elapsed_lap > 240.0:
+            self.get_logger().error(f'EMERGENCY HALT: Lap timeout ({elapsed_lap:.1f}s > 240s)!')
             self._finish_race_and_stop(reason='LAP_TIMEOUT_LOST_OR_STUCK')
             return
 

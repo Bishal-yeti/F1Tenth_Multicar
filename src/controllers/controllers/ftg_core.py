@@ -51,6 +51,23 @@ DEFAULTS = dict(
     brake_entry_gain=0.12,        # early trail-braking proportional to corner closing rate * v
     deadband_rad=0.038,           # 2.18° straightaway deadband on v_lat
     narrow_corridor_width=0.0,    # 0.0 disables indoor hallway mode for race tracks like Sakhir
+    max_bubble_angle=0.78,        # 0.78 keeps legacy solo time-attack behavior; 0.58 used in shielded multicar
+    hairpin_lock_mode='orig',     # 'depth_gated', 'orig', or 'off'
+    # --- Pure-LiDAR Two-Tier Kinematic Arc-Rollout Safety Shield ---
+    shield_enabled=False,
+    shield_steer_enable=True,
+    shield_r_safe=0.21,
+    shield_h_speed_base=0.85,
+    shield_h_speed_vel=0.16,
+    shield_h_steer_base=0.55,
+    shield_h_steer_vel=0.08,
+    shield_a_decel=6.0,
+    shield_stop_buf=0.30,
+    shield_w_ftg=0.30,
+    shield_w_prev=0.15,
+    shield_v_floor=1.3,
+    shield_min_gain=0.25,
+    shield_front_stop=0.34,
 )
 
 WHEELBASE = 0.3302
@@ -67,6 +84,7 @@ class FollowGapCore:
         self.p = p
         self.prev_target_angle = 0.0
         self.prev_steer = 0.0
+        self.prev_shield_steer = 0.0
         self.prev_front = 25.0
         self.last_scan = None
         self.last_cmd = (0.0, 0.0)
@@ -89,6 +107,48 @@ class FollowGapCore:
         self.l90, self.r90 = idx(np.pi / 2), idx(-np.pi / 2)
         self.l60, self.r60 = idx(np.deg2rad(60)), idx(np.deg2rad(-60))
         self.center_idx = n // 2
+
+        # Precompute K=21 Ackermann arcs x M=11 distances (2-circle: center + front +0.16m)
+        self._arc_deltas = np.linspace(-MAX_STEER, MAX_STEER, 21)
+        self._arc_s = np.array(
+            [0.18, 0.34, 0.52, 0.72, 0.94, 1.18, 1.46, 1.78, 2.15, 2.60, 3.20],
+            dtype=np.float32,
+        )
+        self._arc_s_prev = np.concatenate([[0.0], self._arc_s[:-1]])
+        k_n, m_n = len(self._arc_deltas), len(self._arc_s)
+        ax = np.zeros((k_n, m_n), dtype=np.float32)
+        ay = np.zeros((k_n, m_n), dtype=np.float32)
+        afx = np.zeros((k_n, m_n), dtype=np.float32)
+        afy = np.zeros((k_n, m_n), dtype=np.float32)
+        for ki, d in enumerate(self._arc_deltas):
+            if abs(d) < 1e-4:
+                ax[ki, :], ay[ki, :] = self._arc_s, 0.0
+                afx[ki, :], afy[ki, :] = self._arc_s + 0.16, 0.0
+            else:
+                R = WHEELBASE / np.tan(d)
+                th = self._arc_s / R
+                ax[ki, :] = R * np.sin(th)
+                ay[ki, :] = R * (1.0 - np.cos(th))
+                afx[ki, :] = ax[ki, :] + 0.16 * np.cos(th)
+                afy[ki, :] = ay[ki, :] + 0.16 * np.sin(th)
+        self._arc_xy = np.stack([ax.ravel(), ay.ravel()], axis=1).astype(np.float32)
+        self._arc_norm2 = np.sum(self._arc_xy * self._arc_xy, axis=1, keepdims=True)
+        self._arc_fxy = np.stack([afx.ravel(), afy.ravel()], axis=1).astype(np.float32)
+        self._arc_fnorm2 = np.sum(self._arc_fxy * self._arc_fxy, axis=1, keepdims=True)
+        self._arc_km = (k_n, m_n)
+
+        # Min-pooling triplets over [-100 deg, +100 deg] so thin 1-beam obstacles are preserved
+        fov_s = np.deg2rad(100.0)
+        p_lo = int(np.clip(round((-fov_s - angle_min) / angle_inc), 0, max(0, n - 3)))
+        p_hi = int(np.clip(round((fov_s - angle_min) / angle_inc), p_lo + 3, n))
+        m_bins = (p_hi - p_lo) // 3
+        self._pool_lo = p_lo
+        self._pool_hi = p_lo + 3 * m_bins
+        self._pool_bins = m_bins
+        bin_angles = self.angles[self._pool_lo:self._pool_hi].reshape(m_bins, 3)
+        self._pair_cos = np.cos(bin_angles).astype(np.float32)
+        self._pair_sin = np.sin(bin_angles).astype(np.float32)
+        self._pair_ar = np.arange(m_bins)
 
     # ----------------------------------------------------------- perception
     def preprocess_lidar(self, ranges):
@@ -121,7 +181,8 @@ class FollowGapCore:
 
     def find_max_gap(self, free):
         p = self.p
-        for th in (p['gap_thresh'], 0.5, 0.0):
+        ths = (p['gap_thresh'], min(1.1, p['gap_thresh']), 0.5, 0.0) if p['shield_enabled'] else (p['gap_thresh'], 0.5, 0.0)
+        for th in ths:
             is_free = free > th
             if np.any(is_free):
                 break
@@ -200,20 +261,26 @@ class FollowGapCore:
             best = int(np.argmax(sm))
         else:
             bub = p['bubble_radius'] if not narrow else min(p['bubble_radius'], 0.30)
-            # Clamp bubble half-angle to <= 0.78 rad (44.7 deg) so it masks the inside apex
-            # wall completely without ever blinding the 140 deg forward FOV if closest < 0.36m
-            bub_angle = min(np.arctan2(bub, max(closest, 0.36)), 0.78)
+            bub_angle = min(np.arctan2(bub, max(closest, 0.36)), p['max_bubble_angle'])
             nb = int(np.ceil(bub_angle / self.angle_inc))
             fov[max(self.min_idx, ci - nb):min(self.max_idx, ci + nb + 1)] = 0.0
             s, e = self.find_max_gap(fov)
             best = self.find_best_point(s, e, fov)
 
         alpha = float(self.angles[best])
-        # Hold turn direction if safety bubble momentarily clips FOV edge in tight hairpin
-        if abs(alpha - self.prev_target_angle) > 1.35 and abs(self.prev_steer) > 0.20 and closest < 1.15:
-            alpha = self.prev_target_angle
-        elif abs(alpha - self.prev_target_angle) > 1.30 and abs(self.prev_steer) > 0.15:
-            alpha = float(np.clip(alpha, self.prev_target_angle - 0.40, self.prev_target_angle + 0.40))
+        hl = p['hairpin_lock_mode']
+        if hl == 'depth_gated':
+            prev_idx = int(np.clip(round((self.prev_target_angle - self.angle_min) / self.angle_inc),
+                                   self.min_idx, self.max_idx - 1))
+            prev_depth = float(proc[prev_idx])
+            if (prev_depth > 1.8 and prev_depth > 0.70 * float(proc[best]) and
+                    abs(alpha - self.prev_target_angle) > 1.30 and abs(self.prev_steer) > 0.15):
+                alpha = float(np.clip(alpha, self.prev_target_angle - 0.40, self.prev_target_angle + 0.40))
+        elif hl == 'orig':
+            if abs(alpha - self.prev_target_angle) > 1.35 and abs(self.prev_steer) > 0.20 and closest < 1.15:
+                alpha = self.prev_target_angle
+            elif abs(alpha - self.prev_target_angle) > 1.30 and abs(self.prev_steer) > 0.15:
+                alpha = float(np.clip(alpha, self.prev_target_angle - 0.40, self.prev_target_angle + 0.40))
 
         # ----- steering law
         if p['mode'] == 'ftg_pp':
@@ -275,11 +342,83 @@ class FollowGapCore:
         closest_all = max(np.min(raw[self.min_idx:self.max_idx]), 0.1)
         if closest_all < 0.55:
             wall_factor = float(np.clip((closest_all - 0.20) / 0.35, 0.55, 1.0))
-            speed = float(max(3.2, base_speed * wall_factor))
+            speed = float(max(min(3.2, vmin), base_speed * wall_factor))
         else:
             speed = float(base_speed)
 
         self.last_cmd = (steer, speed)
         self.last_debug = dict(best_idx=best, best_dist=float(proc[best]), target_angle=alpha,
                                closest=closest_all, corridor=corridor)
+        return self.last_cmd
+
+    def apply_arc_shield(self, raw, steer_ftg, speed_ftg, current_vel):
+        """Apply Two-Tier 2-Circle Pure-LiDAR Kinematic Arc-Rollout Safety Shield."""
+        p = self.p
+        if (not p['shield_enabled']) or self._n is None:
+            return steer_ftg, speed_ftg
+
+        pair_r = raw[self._pool_lo:self._pool_hi].reshape(self._pool_bins, 3)
+        argmin = np.argmin(pair_r, axis=1)
+        pool_r = pair_r[self._pair_ar, argmin]
+        mask = (pool_r > 0.05) & (pool_r < 4.2)
+        if not np.any(mask):
+            self.prev_shield_steer = steer_ftg
+            self.prev_steer = steer_ftg
+            self.last_cmd = (steer_ftg, speed_ftg)
+            return self.last_cmd
+
+        pr = pool_r[mask].astype(np.float32)
+        par = self._pair_ar[mask]
+        pam = argmin[mask]
+        ox = pr * self._pair_cos[par, pam]
+        oy = pr * self._pair_sin[par, pam]
+        oxy = np.stack([ox, oy], axis=0)
+        o_norm2 = (pr * pr)[None, :]
+
+        d2_mat = self._arc_norm2 + o_norm2 - 2.0 * (self._arc_xy @ oxy)
+        d2_fmat = self._arc_fnorm2 + o_norm2 - 2.0 * (self._arc_fxy @ oxy)
+        d2_mat = np.minimum(d2_mat, d2_fmat)
+
+        k_n, m_n = self._arc_km
+        d2_min = np.maximum(np.min(d2_mat, axis=1).reshape(k_n, m_n), 0.0)
+        r_safe = p['shield_r_safe']
+        bad = d2_min < (r_safe * r_safe)
+        any_bad = np.any(bad, axis=1)
+        first_bad = np.argmax(bad, axis=1)
+        free_dist = np.where(~any_bad, float(self._arc_s[-1]), np.where(first_bad == 0, 0.0, self._arc_s_prev[first_bad]))
+
+        i6 = int(round(np.deg2rad(6.0) / self.angle_inc))
+        raw_front_cone = float(np.min(raw[max(0, self.center_idx - i6):min(len(raw), self.center_idx + i6 + 1)]))
+        k_ftg = int(np.argmin(np.abs(self._arc_deltas - steer_ftg)))
+
+        h_speed = min(3.2, p['shield_h_speed_base'] + p['shield_h_speed_vel'] * current_vel)
+        h_steer = min(1.8, p['shield_h_steer_base'] + p['shield_h_steer_vel'] * current_vel)
+        f_ftg = float(free_dist[k_ftg])
+
+        if f_ftg >= h_speed:
+            steer, speed = steer_ftg, speed_ftg
+        else:
+            v_floor = p['shield_v_floor'] if raw_front_cone > p['shield_front_stop'] else 0.0
+            if (not p['shield_steer_enable']) or f_ftg >= h_steer or float(np.max(free_dist)) < f_ftg + p['shield_min_gain']:
+                d_stop = max(0.0, f_ftg - 0.35)
+                v_arc = float(np.sqrt(max(0.0, 2.0 * p['shield_a_decel'] * d_stop)))
+                steer, speed = steer_ftg, min(speed_ftg, max(v_floor, v_arc))
+            else:
+                near_clear = np.minimum(np.sqrt(np.min(d2_min[:, :5], axis=1)), 1.0)
+                score = (
+                    free_dist
+                    + 0.35 * near_clear
+                    - p['shield_w_ftg'] * np.abs(self._arc_deltas - steer_ftg)
+                    - p['shield_w_prev'] * np.abs(self._arc_deltas - self.prev_shield_steer)
+                )
+                k_best = int(np.argmax(score))
+                steer = float(self._arc_deltas[k_best])
+                f_best = float(free_dist[k_best])
+                d_stop = max(0.0, f_best - p['shield_stop_buf'])
+                v_arc = float(np.sqrt(max(0.0, 2.0 * p['shield_a_decel'] * d_stop)))
+                speed = min(speed_ftg, max(v_floor, v_arc))
+
+        self.prev_shield_steer = steer
+        self.prev_steer = steer
+        self.last_cmd = (steer, speed)
         return self.last_cmd

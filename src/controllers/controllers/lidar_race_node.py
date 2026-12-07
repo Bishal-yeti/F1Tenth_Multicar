@@ -56,7 +56,9 @@ class LidarRaceNode(Node):
         core_params = {}
         for key, default_val in DEFAULTS_V2.items():
             val = self.get_parameter(key).value
-            if isinstance(default_val, int):
+            if isinstance(default_val, bool):
+                core_params[key] = bool(val)
+            elif isinstance(default_val, int):
                 core_params[key] = int(val)
             elif isinstance(default_val, float):
                 core_params[key] = float(val)
@@ -488,9 +490,9 @@ class LidarRaceNode(Node):
             self._finish_race_and_stop(reason="TRACK_DEPARTURE_VOID")
             return
 
-        # Case 3: Lap duration timeout (slow opponents take ~100s/lap; >140s indicates lost or stuck)
-        if self.left_start_zone and elapsed_lap > 140.0:
-            self.get_logger().error(f"EMERGENCY HALT: Lap time exceeded 140.0s safety timeout (current={elapsed_lap:.1f}s)! Halting vehicle and saving race results.")
+        # Case 3: Lap duration timeout (slow opponents take ~100s/lap; >260s indicates lost or stuck)
+        if self.left_start_zone and elapsed_lap > 260.0:
+            self.get_logger().error(f"EMERGENCY HALT: Lap time exceeded 260.0s safety timeout (current={elapsed_lap:.1f}s)! Halting vehicle and saving race results.")
             self._finish_race_and_stop(reason="LAP_TIMEOUT_LOST_OR_STUCK")
             return
 
