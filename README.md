@@ -9,7 +9,7 @@
 - **Repository**: [`https://github.com/Bishal-yeti/F1Tenth_Multicar`](https://github.com/Bishal-yeti/F1Tenth_Multicar)
 - **Competition Track**: **Unmodified Edited Sakhir GP (`Sakhir_map_edited_01`)**
 - **Documentation**: [**`docs/FINAL_PROJECT.md`**](docs/FINAL_PROJECT.md) *(Technical Report & Lap Tables)* · [**`HANDOVER.md`**](HANDOVER.md) *(Manual Install & Fresh-PC Guide)* · [**`rosbags/README.md`**](rosbags/README.md) *(Rosbag Reference)*
-- **Demo Videos**: [**Final_project_4 cars (YouTube)**](https://youtu.be/hxXCwtpu94Q) · [**solo lap (YouTube)**](https://youtu.be/gJMBfR8s5f4) · [**`videos/solo_lap.mp4`**](videos/solo_lap.mp4)
+- **Demo Videos**: [**Final_project_4 cars (YouTube)**](https://youtu.be/hxXCwtpu94Q) · [**closeup (YouTube)**](https://youtu.be/CBYlPpWP2nQ) · [**solo lap (YouTube)**](https://youtu.be/gJMBfR8s5f4) · [**`videos/solo_lap.mp4`**](videos/solo_lap.mp4)
 
 ---
 
@@ -41,17 +41,24 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 
 ## 🏆 2. Verified 10-Lap Results & Solo Controller Comparison
 
-### 🎥 Demo Videos — `Final_project_4 cars` & `solo lap`
+### 🎥 Demo Videos — `Final_project_4 cars`, `closeup` & `solo lap`
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
       <a href="https://youtu.be/hxXCwtpu94Q">
         <img src="https://img.youtube.com/vi/hxXCwtpu94Q/hqdefault.jpg" width="100%" alt="Final_project_4 cars" />
       </a>
       <br />
       <strong><a href="https://youtu.be/hxXCwtpu94Q">▶️ Watch: Final_project_4 cars (YouTube)</a></strong>
     </td>
-    <td align="center" width="50%">
+    <td align="center" width="33%">
+      <a href="https://youtu.be/CBYlPpWP2nQ">
+        <img src="https://img.youtube.com/vi/CBYlPpWP2nQ/hqdefault.jpg" width="100%" alt="closeup" />
+      </a>
+      <br />
+      <strong><a href="https://youtu.be/CBYlPpWP2nQ">▶️ Watch: closeup (YouTube)</a></strong>
+    </td>
+    <td align="center" width="33%">
       <a href="https://youtu.be/gJMBfR8s5f4">
         <img src="https://img.youtube.com/vi/gJMBfR8s5f4/hqdefault.jpg" width="100%" alt="solo lap" />
       </a>

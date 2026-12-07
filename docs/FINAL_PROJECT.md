@@ -239,3 +239,4 @@ In the 10-lap headless 4-car verification (`competition_sim.py --mode dynamic --
 | [`videos/final_project_challenge2_dynamic.mp4`](../videos/final_project_challenge2_dynamic.mp4) | Dynamic (4 Robots @ `5 m`) | `1280×720` H.264 (`4.7M`) | `138.65 s` | All 4 true-to-scale `0.58 × 0.31 m` racecars + `12 × 12 m` Follow-Cam |
 | [solo lap](../videos/solo_lap.mp4) ([YouTube](https://youtu.be/gJMBfR8s5f4)) | Solo Lap (`Sakhir_map_edited_01`) | `640×360` H.264 (`6.1M`) | `225.42 s` | Live recorded solo lap run on edited Sakhir map |
 | [Final_project_4 cars (YouTube)](https://youtu.be/hxXCwtpu94Q) | Dynamic (4 Robots @ `5 m`) | YouTube Video | — | Live recorded 4-car dynamic overtaking run on edited Sakhir map |
+| [closeup (YouTube)](https://youtu.be/CBYlPpWP2nQ) | Dynamic (Closeup) | YouTube Video | — | Closeup view of live 4-car dynamic overtaking run |
