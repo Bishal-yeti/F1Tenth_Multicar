@@ -366,7 +366,8 @@ def _launch_monitor_gui(node: RaceMonitorNode, stop_event: threading.Event) -> N
     root = tk.Tk()
     root.title(f"F1Tenth_Multicar — Multi-Car Telemetry & Lap Monitor ({node.mode})")
     root.geometry('1180x760')
-    root.resizable(False, False)
+    root.resizable(True, True)
+    root.minsize(640, 420)
     root.configure(bg='#0f172a')
 
     # ---- Header ----
@@ -578,7 +579,7 @@ def _launch_monitor_gui(node: RaceMonitorNode, stop_event: threading.Event) -> N
     }
     for cid, (heading, width) in col_cfg.items():
         tree.heading(cid, text=heading)
-        tree.column(cid, width=width, anchor='center')
+        tree.column(cid, width=width, minwidth=50, anchor='center', stretch=True)
 
     for spec in CAR_SPECS:
         tree.tag_configure(spec['key'], background=spec['bg_tag'], foreground=spec['color'])
@@ -683,7 +684,8 @@ def _launch_monitor_qt(node: RaceMonitorNode, stop_event: threading.Event) -> No
         def __init__(self):
             super().__init__()
             self.setWindowTitle(f"F1Tenth_Multicar — Multi-Car Telemetry & Lap Monitor ({node.mode})")
-            self.setFixedSize(1180, 760)
+            self.resize(1180, 760)
+            self.setMinimumSize(640, 420)
             self.setStyleSheet("QWidget { background-color: #0f172a; color: #f8fafc; }")
 
             root_layout = QVBoxLayout(self)
