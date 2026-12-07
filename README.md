@@ -30,12 +30,12 @@ Every user-drawn obstacle, narrow inner V-hairpin, wavy line, and marker dot on 
 </p>
 </details>
 
-| Vehicle | URDF Color | Start Pose `(x, y, θ)` | Spacing | ROS 2 Node | Parameters |
-| :--- | :---: | :---: | :---: | :--- | :--- |
-| **Main Car (`ego_racecar`)** | Blue | `(31.0954, -23.2884, -2.635)` | Rear (`0 m`) | `main_overtake_node` | `135°` FOV, `cw=0.36 m`, `bubble=0.44 m`, `side_guard=0.48 m`, `11.0 / 3.2 m/s` |
-| **Opponent 1 (`opp_racecar`)** | Orange | `(26.7234, -25.7144, -2.635)` | `+5.0 m` | `opp_lidar_1` (`lidar_race_node`) | `RealLidarRaceCore` (`4.6 / 2.5 m/s`, `side_guard=True`) |
-| **Opponent 2 (`opp_racecar2`)** | Green | `(22.3514, -28.1404, -2.635)` | `+10.0 m` | `opp_lidar_2` (`lidar_race_node`) | `RealLidarRaceCore` (`4.6 / 2.5 m/s`, `side_guard=True`) |
-| **Opponent 3 (`opp_racecar3`)** | Purple | `(17.9794, -30.5664, -2.635)` | `+15.0 m` | `opp_lidar_3` (`lidar_race_node`) | `RealLidarRaceCore` (`4.6 / 2.5 m/s`, `side_guard=True`) |
+| Vehicle | URDF Color | Start Pose `(x, y, θ)` | Spacing | ROS 2 Node | Speed (`max` / `min`) | Parameters |
+| :--- | :---: | :---: | :---: | :--- | :---: | :--- |
+| **Main Car (`ego_racecar`)** | Blue | `(31.0954, -23.2884, -2.635)` | Rear (`0 m`) | `main_overtake_node` | **`11.0 / 3.2 m/s`** | `135°` FOV, `cw=0.36 m`, `bubble=0.44 m`, `side_guard=0.48 m` |
+| **Opponent 1 (`opp_racecar`)** | Orange | `(26.7234, -25.7144, -2.635)` | `+5.0 m` | `opp_lidar_1` (`lidar_race_node`) | **`4.6 / 2.5 m/s`** | `RealLidarRaceCore` (`adaptive_pace=False`, `side_guard=True`) |
+| **Opponent 2 (`opp_racecar2`)** | Green | `(22.3514, -28.1404, -2.635)` | `+10.0 m` | `opp_lidar_2` (`lidar_race_node`) | **`4.6 / 2.5 m/s`** | `RealLidarRaceCore` (`adaptive_pace=False`, `side_guard=True`) |
+| **Opponent 3 (`opp_racecar3`)** | Purple | `(17.9794, -30.5664, -2.635)` | `+15.0 m` | `opp_lidar_3` (`lidar_race_node`) | **`4.6 / 2.5 m/s`** | `RealLidarRaceCore` (`adaptive_pace=False`, `side_guard=True`) |
 
 ---
 
@@ -123,6 +123,16 @@ source install/setup.bash
 ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic
 ```
 *(Add `gui:=false` for headless mode, or run `cd ~/F1Tenth_Multicar && ./run_race.sh dynamic`.)*
+
+### Changing Car Speeds (Opponents & Main Car)
+- **Opponent Cars (one-off at launch — no rebuild needed)**:
+  ```bash
+  ros2 launch f1tenth_gym_ros challenge_launch.py mode:=dynamic opp_max_speed:=6.0 opp_min_speed:=3.0
+  # Or with the recording script:
+  OPP_MAX_SPEED=6.0 OPP_MIN_SPEED=3.0 ./scripts/run_challenge.sh dynamic
+  ```
+- **Opponent Cars (permanent default)**: edit `opp_max_speed` (`4.6`) and `opp_min_speed` (`2.5`) in [`src/f1tenth_gym_ros/launch/challenge_launch.py`](src/f1tenth_gym_ros/launch/challenge_launch.py#L219-L220) (and [`scripts/run_challenge.sh`](scripts/run_challenge.sh#L33-L34)).
+- **Main Car (`main_overtake_node`)**: edit `max_speed` (`11.0`) and `min_speed` (`3.2`) in [`src/controllers/controllers/main_overtake_core.py`](src/controllers/controllers/main_overtake_core.py#L32-L33) (or pass them in `parameters=[{...}]` inside [`challenge_launch.py`](src/f1tenth_gym_ros/launch/challenge_launch.py)). Because the workspace uses `--symlink-install`, Python edits take effect immediately without `colcon build`.
 
 ### Record Challenge 1 Rosbag (`f1tenth_run_01`, 10 Laps)
 ```bash
